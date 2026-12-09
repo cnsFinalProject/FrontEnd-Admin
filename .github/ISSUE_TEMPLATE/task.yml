@@ -1,0 +1,37 @@
+name: WBS 작업
+description: WBS 말단 작업 하나를 등록합니다 (이슈 1개 = 작업 1개 = 담당 1명)
+title: "[WBS번호] 작업명"
+body:
+  - type: input
+    id: wbs
+    attributes:
+      label: WBS 번호
+      placeholder: "2.3.1"
+    validations:
+      required: true
+  - type: input
+    id: req
+    attributes:
+      label: 관련 RQ-ID 또는 공통 작업
+      placeholder: "AD-03 / 회원 조회"
+  - type: textarea
+    id: goal
+    attributes:
+      label: 할 일
+      description: 동사로 끝나게 적어 주세요
+      placeholder: "관리자가 가상 회원의 계정 상태와 본인인증 여부를 조회한다"
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 기준
+      description: 무엇을 보면 끝났다고 할 수 있는지 적어 주세요
+      placeholder: "- 관리자에게 마스킹된 조회 결과 표시\n- 일반 회원 요청에는 접근 거부 표시\n- 검색 결과가 없는 경우 빈 상태 안내"
+    validations:
+      required: true
+  - type: input
+    id: due
+    attributes:
+      label: 마감일
+      placeholder: "YYYY-MM-DD"

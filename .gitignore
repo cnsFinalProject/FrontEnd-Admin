@@ -1,0 +1,23 @@
+# Local environment and keys
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Web build and tooling
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Local editor and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Raw operational data
+data/raw/
+*.real.csv

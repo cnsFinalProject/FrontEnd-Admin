@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ko-KR
+tone_instructions: "관리자 역할과 문제가 발생한 화면 상태, 수정 후 확인 방법을 한국어로 간결하게 제시한다."
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "^develop$"
+      - "^main$"
+  path_instructions:
+    - path: "**/*.{js,jsx,ts,tsx}"
+      instructions: >-
+        변경된 관리자 화면에 대해 Gateway API 사용, 401·403 처리, 로그아웃 뒤 조회 캐시 제거,
+        운영 정보의 권한과 마스킹을 확인한다. 목록과 지표의 로딩·0건·부분 실패·수집 실패 구분,
+        기간과 시각 기준, 브라우저 번들·로그에 토큰이나 개인정보가 노출되는지 확인한다.
+    - path: "**/*.md"
+      instructions: >-
+        요구사항 ID와 화면 범위, 실제 실행 명령을 확인한다.
+        제안 API와 검증 결과가 확정 또는 실연동으로 표시되는지 점검한다.
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "docs/admin.md"
+      - "docs/requirements.md"
