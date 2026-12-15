@@ -4,6 +4,8 @@
 
 현재는 **요구사항과 API 계약 확정 전 초기화 단계**다. 관리자 웹 소스와 패키지 명세가 추가되면 Node 버전, 설치·실행·테스트·빌드 명령과 공개 환경 변수 예시를 이 문서에 기록한다.
 
+관리자 웹 CI는 `develop`과 `main` 대상 PR 및 push에서 실행된다. 초기 설정은 Node 24와 npm을 사용한다. 루트에 `package.json`이 생기면 `package-lock.json`과 `build` 스크립트를 요구한다. 타입 검사, 린트, 테스트 스크립트는 정의된 경우에 실행한다.
+
 - [관리자 요구사항](docs/requirements.md)
 - [관리자 웹 설계 및 연동 초안](docs/admin.md)
 - [협업 규칙](CONTRIBUTING.md)
