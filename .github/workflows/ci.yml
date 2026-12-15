@@ -1,0 +1,51 @@
+name: Admin Web CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: admin-web-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+
+      - name: 프로젝트 및 잠금 파일 확인
+        id: project
+        run: |
+          if [[ ! -f package.json ]]; then
+            echo '::notice::관리자 웹 프로젝트가 아직 없어 빌드를 건너뜁니다.'
+            exit 0
+          fi
+          if [[ ! -f package-lock.json ]]; then
+            echo '::error::npm ci에 필요한 package-lock.json을 추가해 주세요.'
+            exit 1
+          fi
+          echo 'ready=true' >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        if: steps.project.outputs.ready == 'true'
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: 설치 및 검증
+        if: steps.project.outputs.ready == 'true'
+        run: |
+          npm ci
+          npm run typecheck --if-present
+          npm run lint --if-present
+          npm test --if-present
+          npm run build
