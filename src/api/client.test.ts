@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, afterEach, test } from 'node:test';
 import { fakeFetch, gate, json, memoryStorage, tokens, type Call } from '../testing/fakes.ts';
-import { getSession, SESSION_KEY, startSession, takeEndReason } from '../lib/session.ts';
+import { endSession, getSession, SESSION_KEY, startSession, takeEndReason } from '../lib/session.ts';
 import { isApiError, REFRESH_PATH, request, setApiBaseUrl } from './client.ts';
 
 const operator = { name: '김운영', role: 'ADMIN' as const };
@@ -153,4 +153,32 @@ test('403 은 재발급하지 않고 그대로 넘긴다(권한 부족과 로그
   await assert.rejects(request('/admin/transfers/1/return-retry', { method: 'POST', body: {} }), { code: 'FORBIDDEN', status: 403 });
   assert.equal(f.calls.length, 1);
   assert.ok(getSession());
+});
+
+test('재발급을 기다리는 사이 로그아웃하고 다른 계정으로 로그인하면, 옛 로그인의 새 토큰을 저장하지 않는다', async () => {
+  const refreshGate = gate();
+  const f = fakeFetch(async (call) => {
+    if (isRefresh(call)) {
+      await refreshGate.opened;
+      return json(200, { tokens: tokens(99) });
+    }
+    return bearer(call) === 'Bearer access-1' ? json(401, { code: 'UNAUTHENTICATED', message: '' }) : json(200, {});
+  });
+  restore = f.restore;
+  const old = request('/admin/dashboard');
+  while (!f.calls.some(isRefresh)) await new Promise((r) => setTimeout(r, 1));
+  endSession('logout');
+  startSession(tokens(5), { name: '박조회', role: 'VIEWER' });
+  refreshGate.release();
+  await assert.rejects(old, { code: 'SESSION_ENDED' });
+  assert.equal(getSession()?.accessToken, 'access-5');
+  assert.deepEqual(getSession()?.operator, { name: '박조회', role: 'VIEWER' });
+});
+
+test('재발급 200 응답에 tokens 가 없거나 모양이 틀리면 저장하지 않고 로그인을 끝낸다', async () => {
+  const f = fakeFetch((call) => (isRefresh(call) ? json(200, { tokens: { accessToken: 'x' } }) : json(401, { code: 'UNAUTHENTICATED', message: '' })));
+  restore = f.restore;
+  await assert.rejects(request('/admin/dashboard'), { code: 'SESSION_ENDED' });
+  assert.equal(getSession(), null);
+  assert.equal(takeEndReason(), 'expired');
 });

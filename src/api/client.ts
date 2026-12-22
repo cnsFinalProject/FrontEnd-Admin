@@ -8,7 +8,7 @@
 // - 동시에 여러 요청이 401 이어도 재발급은 한 번만(refresh 는 쓰면 바뀌므로 두 번 쓰면 로그인이 끝난다, 확정 11)
 // - 재발급이 401 이거나 다시 보낸 요청도 401 이면 저장소를 비우고 로그인 화면으로(01c 로그인 시간이 끝났어요)
 
-import type { AdminRefreshResponse, ApiError } from '../types/index.ts';
+import type { AdminRefreshResponse, ApiError, TokenPair } from '../types/index.ts';
 import { endSession, getSession, isRefreshExpired, replaceTokens } from '../lib/session.ts';
 
 /** 모든 API 는 gateway 의 /api/v1 아래에 있다(공통 규칙 「주소」). 함수에는 명세의 Path 만 넘긴다 */
@@ -47,6 +47,8 @@ export type RequestOptions = {
   timeoutMs?: number;
   /** 로그인 전 API(로그인, 토큰 재발급)는 false */
   auth?: boolean;
+  /** false 면 401 에서 재발급하지 않고 바로 던진다(로그아웃: 로그아웃 한 번 때문에 refresh 를 바꾸지 않는다) */
+  refreshOn401?: boolean;
 };
 
 function buildUrl(path: string, query?: RequestOptions['query']): string {
@@ -122,13 +124,26 @@ async function send<T>(path: string, options: RequestOptions, accessToken: strin
   return data as T;
 }
 
-const SESSION_ENDED: ApiError = apiError('SESSION_ENDED', '로그인 시간이 끝났어요. 다시 로그인해 주세요.', 401);
+/** 받는 쪽이 고쳐도 다른 곳에 번지지 않게 매번 새로 만든다 */
+function sessionEnded(): ApiError {
+  return apiError('SESSION_ENDED', '로그인 시간이 끝났어요. 다시 로그인해 주세요.', 401);
+}
+
+function isTokenPair(value: unknown): value is TokenPair {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return ['accessToken', 'accessTokenExpiresAt', 'refreshToken', 'refreshTokenExpiresAt'].every(
+    (key) => typeof v[key] === 'string' && v[key] !== '',
+  );
+}
 
 let refreshing: Promise<boolean> | null = null;
 
 /**
  * refresh 토큰으로 새 토큰을 받는다. 이미 받는 중이면 그 결과를 같이 기다린다(한 번만).
  * true = 새 토큰 저장됨, false = 로그인이 끝남(저장소 비움). 네트워크 오류 같은 그 밖의 실패는 그대로 던진다.
+ * 429, 5xx, 시간 초과면 로그인을 그대로 둔다. 서버가 교체를 마쳤는데 응답만 잃었다면 다음 재발급은 옛 refresh 라
+ * 재사용으로 판정되어 로그인이 끝난다(확정 11). 다시 로그인하면 된다.
  */
 export function refreshTokens(): Promise<boolean> {
   if (!refreshing) {
@@ -139,12 +154,19 @@ export function refreshTokens(): Promise<boolean> {
         endSession('expired');
         return false;
       }
+      const usedRefresh = session.refreshToken;
       try {
         const result = await send<AdminRefreshResponse>(
           REFRESH_PATH,
-          { method: 'POST', body: { refreshToken: session.refreshToken } },
+          { method: 'POST', body: { refreshToken: usedRefresh } },
           null,
         );
+        // 기다리는 사이 로그아웃하거나 다른 계정으로 로그인했으면 옛 로그인의 토큰을 저장하지 않는다
+        if (getSession()?.refreshToken !== usedRefresh) return false;
+        if (!isTokenPair(result?.tokens)) {
+          endSession('expired');
+          return false;
+        }
         replaceTokens(result.tokens);
         return true;
       } catch (error) {
@@ -171,30 +193,30 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   if (options.auth === false) return send<T>(path, options, null);
 
   const session = getSession();
-  if (!session) throw SESSION_ENDED;
+  if (!session) throw sessionEnded();
   const usedToken = session.accessToken;
   try {
     return await send<T>(path, options, usedToken);
   } catch (error) {
-    if (!isApiError(error) || error.status !== 401) throw error;
+    if (!isApiError(error) || error.status !== 401 || options.refreshOn401 === false) throw error;
   }
 
   const current = getSession();
-  if (!current) throw SESSION_ENDED;
+  if (!current) throw sessionEnded();
   if (current.accessToken === usedToken) {
     const refreshed = await refreshTokens();
-    if (!refreshed) throw SESSION_ENDED;
+    if (!refreshed) throw sessionEnded();
   }
 
   const retryToken = getSession()?.accessToken;
-  if (!retryToken) throw SESSION_ENDED;
+  if (!retryToken) throw sessionEnded();
   try {
     return await send<T>(path, options, retryToken);
   } catch (error) {
     if (isApiError(error) && error.status === 401) {
       // 새 토큰도 거절됨 = 로그아웃된 로그인(확정 10). 다시 갱신하지 않는다
       endSession('expired');
-      throw SESSION_ENDED;
+      throw sessionEnded();
     }
     throw error;
   }

@@ -19,7 +19,7 @@ const sourceFiles = files(SRC, /\.(css|tsx)$/);
 
 /** 주석을 지운 본문 */
 function code(text: string): string {
-  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|\s)\/\/.*$/gm, '$1');
 }
 
 test('.css 와 .tsx 에 # 색값을 직접 쓰지 않는다(theme.ts 만)', () => {
@@ -38,8 +38,10 @@ test('.css 가 쓰는 var(--...) 는 모두 theme.ts 에 있다', () => {
   assert.deepEqual(missing, []);
 });
 
-test('화면 문구(.tsx 본문)에 가운데 점을 쓰지 않는다(디자인 규칙 8)', () => {
-  const offenders = sourceFiles.filter((path) => path.endsWith('.tsx') && code(readFileSync(path, 'utf8')).includes('\u00B7'));
+test('화면 문구(.tsx, .ts 의 주석 밖 본문)에 가운데 점을 쓰지 않는다(디자인 규칙 8)', () => {
+  const offenders = files(SRC, /\.tsx?$/)
+    .filter((path) => !path.endsWith('.test.ts'))
+    .filter((path) => code(readFileSync(path, 'utf8')).includes('\u00B7'));
   assert.deepEqual(offenders.map((p) => relative(SRC, p)), []);
 });
 

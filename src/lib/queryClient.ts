@@ -6,8 +6,8 @@ import { isApiError } from '../api/client.ts';
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      // 401, 403 은 다시 해도 같으므로 다시 하지 않는다. 그 밖의 실패는 한 번만 다시
-      retry: (failureCount, error) => !(isApiError(error) && (error.status === 401 || error.status === 403)) && failureCount < 1,
+      // 401, 403, 429 는 다시 해도 같거나 요청 제한만 더 쓰므로 다시 하지 않는다. 그 밖의 실패는 한 번만 다시
+      retry: (failureCount, error) => !(isApiError(error) && [401, 403, 429].includes(error.status)) && failureCount < 1,
       refetchOnWindowFocus: false,
     },
   },

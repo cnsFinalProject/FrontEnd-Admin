@@ -10,7 +10,7 @@ import { mockCall } from './mock/index.ts';
 
 /** API-ADM-01. 성공하면 토큰과 이름, 역할을 저장한다 */
 export async function login(loginId: string, password: string): Promise<AdminLoginResponse> {
-  // 목업은 USE_MOCK 일 때만 불러온다. 실제 API 빌드(VITE_USE_MOCK=0)에는 목업 계정이 들어가지 않는다
+  // 목업은 USE_MOCK 일 때만 불러온다. 실제 API 빌드(VITE_USE_MOCK 이 1 이 아님)는 vite.config.ts 가 목업 fixtures 를 빈 모듈로 바꾼다
   const result = USE_MOCK
     ? await import('./mock/fixtures/auth.ts').then(({ mockLogin }) => mockCall(() => mockLogin(loginId, password)))
     : await request<AdminLoginResponse>('/admin/auth/login', {
@@ -30,7 +30,8 @@ export async function logout(): Promise<void> {
   try {
     if (!getSession()) return;
     if (USE_MOCK) await mockCall(() => undefined, 0);
-    else await request<void>('/admin/auth/logout', { method: 'POST' });
+    // 401 이어도 재발급하지 않는다. 로그아웃 한 번 때문에 refresh 를 바꾸거나 01c 로 가지 않게
+    else await request<void>('/admin/auth/logout', { method: 'POST', refreshOn401: false });
   } catch {
     // 서버 쪽 정리는 refresh 기한(8시간)으로 끝난다. 화면은 로그아웃으로 처리한다
   } finally {

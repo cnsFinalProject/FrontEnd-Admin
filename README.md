@@ -44,7 +44,7 @@ npm run dev
 
 | 이름 | 기본(.env.example) | 뜻 |
 | --- | --- | --- |
-| `VITE_USE_MOCK` | `1` | `1`이면 `src/api/mock` 목업, 그 밖의 값이면 실제 API. 실제 API 빌드에는 목업 분기가 빠진다 |
+| `VITE_USE_MOCK` | `1` | `1`이면 `src/api/mock` 목업, 그 밖의 값이면 실제 API. 실제 API 빌드는 목업 분기가 빠지고, 목업 데이터(`src/api/mock/fixtures`)는 `vite.config.ts`가 빈 모듈(`src/api/mock/off.ts`)로 바꾼다 |
 | `VITE_API_BASE_URL` | 비움 | gateway 주소. 비우면 같은 주소의 `/api/v1`을 부른다 |
 | `VITE_DEV_PROXY_TARGET` | `http://localhost:8080` | 개발 서버가 `/api`를 넘길 곳(로컬 gateway). 배포 파일에는 쓰이지 않는다 |
 
@@ -58,7 +58,9 @@ npm run dev
 - access는 15분, refresh는 로그인한 때부터 8시간이다. 갱신해도 8시간은 늘지 않는다. 8시간이 지났으면 서버에 묻지 않고 로그인 화면(01c 「로그인 시간이 끝났어요」)으로 보낸다.
 - API가 401이면 refresh로 새 토큰을 받아(API-ADM-09) 같은 요청을 한 번 다시 보낸다. 동시에 여러 요청이 401이어도 재발급은 한 번만 한다. refresh는 쓸 때마다 새것으로 바뀌고, 이미 쓴 것을 다시 쓰면 로그인이 끝나기 때문이다.
 - 재발급이 401이거나 새 토큰으로 다시 보낸 요청도 401이면 저장소를 비우고 01c로 보낸다. 403은 갱신하지 않고 화면에 넘긴다.
-- 로그아웃(API-ADM-10)은 서버 응답과 관계없이 이 브라우저의 토큰을 지운다. 로그인이 끝나면(로그아웃, 만료) 조회 캐시(TanStack Query)도 비운다.
+- 재발급이 429, 5xx, 시간 초과면 로그인을 그대로 두고 오류만 화면에 넘긴다. 서버가 교체를 마쳤는데 응답만 잃었다면 다음 재발급이 재사용으로 판정되어 로그인이 끝나고, 다시 로그인하면 된다.
+- 재발급을 기다리는 사이 로그아웃하거나 다른 계정으로 로그인했으면, 늦게 온 옛 로그인의 토큰은 저장하지 않는다.
+- 로그아웃(API-ADM-10)은 401이어도 재발급하지 않고, 서버 응답과 관계없이 이 브라우저의 토큰을 지운다. 로그인이 끝나면(로그아웃, 만료) 조회 캐시(TanStack Query)도 비운다.
 
 코드는 `src/api/client.ts`, `src/lib/session.ts`, 테스트는 `src/api/client.test.ts`, `src/api/auth.test.ts`, `src/lib/session.test.ts`에 있다.
 
@@ -86,7 +88,7 @@ src/
   assets/                       로고, 수달 그림(피그마 1219 ADMIN과 같은 그림)
 ```
 
-화면은 `src/api/*.ts` 함수만 부르고 `fetch`를 직접 쓰지 않는다. 색은 `src/ui/theme.ts`에서만 정하고 `.css`는 `var(--color-...)`만 쓴다. 이 두 가지와 저장소 규칙(sessionStorage는 `src/lib/session.ts`만, 화면 문구에 가운데 점 금지)은 lint와 `src/ui/theme.test.ts`가 검사한다.
+화면은 `src/api/*.ts` 함수만 부르고 `fetch`를 직접 쓰지 않는다(lint). 브라우저 저장소는 `src/lib/session.ts`만 다룬다(lint). 색은 `src/ui/theme.ts`에서만 정하고 `.css`는 `var(--...)`만 쓴다. `src/ui/theme.test.ts`는 `.css`와 `.tsx`의 `#` 색값, theme에 없는 CSS 변수, `.ts`와 `.tsx` 본문의 가운데 점을 찾는다. `rgb()`나 색 이름은 검사하지 않으니 리뷰에서 본다.
 
 ## 문서
 

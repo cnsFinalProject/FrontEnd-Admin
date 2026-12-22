@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { fakeFetch, json, memoryStorage, tokens } from '../testing/fakes.ts';
-import { getSession, SESSION_KEY, takeEndReason } from '../lib/session.ts';
+import { getSession, peekEndReason, SESSION_KEY, subscribeSession, takeEndReason } from '../lib/session.ts';
 import { login, logout } from './auth.ts';
 import { setApiBaseUrl } from './client.ts';
 
@@ -50,7 +50,8 @@ test('로그아웃 요청이 실패해도(서버 오류, 끊김) 이 브라우�
   }
 });
 
-test('로그아웃 때 access 가 만료돼 재발급도 실패하면 만료가 아니라 로그아웃으로 끝낸다', async () => {
+test('로그아웃이 401 이어도 재발급하지 않고, 만료(01c)가 아니라 로그아웃으로 끝낸다', async () => {
+  const reasons: (string | null)[] = [];
   const f = fakeFetch((call) => {
     if (call.url.endsWith('/admin/auth/login')) return json(200, { tokens: tokens(1), operator: { name: '김운영', role: 'ADMIN' } });
     if (call.url.endsWith('/token/refresh')) return json(401, { code: 'REFRESH_TOKEN_INVALID', message: '' });
@@ -58,7 +59,11 @@ test('로그아웃 때 access 가 만료돼 재발급도 실패하면 만료가 
   });
   restore = f.restore;
   await login('admin01', 'pw');
+  const off = subscribeSession(() => reasons.push(peekEndReason()));
   await logout();
+  off();
+  assert.equal(f.calls.filter((c) => c.url.endsWith('/token/refresh')).length, 0, '로그아웃 한 번 때문에 refresh 를 바꾸지 않는다');
+  assert.deepEqual(reasons, ['logout'], '중간에 expired 알림이 없어야 로그인 화면이 01c 로 열리지 않는다');
   assert.equal(getSession(), null);
   assert.equal(takeEndReason(), 'logout');
 });

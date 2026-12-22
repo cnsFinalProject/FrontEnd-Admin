@@ -13,7 +13,7 @@ export default tseslint.config(
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: {
       ecmaVersion: 2023,
-      globals: { ...globals.browser, ...globals.node },
+      globals: globals.browser,
     },
     plugins: {
       'react-hooks': reactHooks,
@@ -25,11 +25,21 @@ export default tseslint.config(
     },
   },
   {
+    // 설정 파일과 노드 테스트만 노드 전역(process 등)을 쓴다. 브라우저 코드는 쓰지 않는다
+    files: ['*.{js,ts}', 'src/**/*.test.ts', 'src/testing/**'],
+    languageOptions: { globals: globals.node },
+  },
+  {
     // 서버 부르기는 src/api 에서만(AGENTS.md 3). 화면과 기능 폴더에서 fetch 를 직접 쓰지 않는다
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/api/**'],
+    ignores: ['src/api/**', '**/*.test.ts', 'src/testing/**'],
     rules: {
       'no-restricted-globals': ['error', { name: 'fetch', message: '서버 부르기는 src/api 함수만 쓴다.' }],
+      'no-restricted-properties': [
+        'error',
+        { object: 'window', property: 'fetch', message: '서버 부르기는 src/api 함수만 쓴다.' },
+        { object: 'globalThis', property: 'fetch', message: '서버 부르기는 src/api 함수만 쓴다.' },
+      ],
     },
   },
   {
@@ -41,6 +51,7 @@ export default tseslint.config(
         'error',
         { selector: "Identifier[name='sessionStorage']", message: '로그인 정보는 src/lib/session.ts 만 다룬다.' },
         { selector: "Identifier[name='localStorage']", message: '관리자 웹은 localStorage 에 아무것도 두지 않는다(확정 8).' },
+        { selector: "Literal[value=/^(session|local)Storage$/]", message: '브라우저 저장소는 src/lib/session.ts 만 다룬다.' },
       ],
     },
   },
