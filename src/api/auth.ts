@@ -1,0 +1,39 @@
+// 관리자 로그인, 로그아웃 · 주인: 진성민
+// API-ADM-01 관리자 로그인, API-ADM-10 관리자 로그아웃. 토큰 재발급(API-ADM-09)은 client.ts 가 401 에서 스스로 부른다.
+// 4.7.1 은 목업으로 화면 흐름까지, 실제 API 연결 확인은 4.7.2(관리자 로그인 API 3.8.1 뒤)에서 한다.
+
+import type { AdminLoginResponse } from '../types/index.ts';
+import { endSession, getSession, startSession } from '../lib/session.ts';
+import { request } from './client.ts';
+import { USE_MOCK } from './config.ts';
+import { mockCall } from './mock/index.ts';
+
+/** API-ADM-01. 성공하면 토큰과 이름, 역할을 저장한다 */
+export async function login(loginId: string, password: string): Promise<AdminLoginResponse> {
+  // 목업은 USE_MOCK 일 때만 불러온다. 실제 API 빌드(VITE_USE_MOCK=0)에는 목업 계정이 들어가지 않는다
+  const result = USE_MOCK
+    ? await import('./mock/fixtures/auth.ts').then(({ mockLogin }) => mockCall(() => mockLogin(loginId, password)))
+    : await request<AdminLoginResponse>('/admin/auth/login', {
+        method: 'POST',
+        body: { loginId: loginId.trim(), password },
+        auth: false,
+      });
+  startSession(result.tokens, result.operator);
+  return result;
+}
+
+/**
+ * API-ADM-10. 서버가 실패해도(네트워크 끊김, 이미 끝난 로그인) 이 브라우저의 토큰은 지운다.
+ * 저장소를 비우면 main.tsx 의 구독이 조회 캐시도 비운다.
+ */
+export async function logout(): Promise<void> {
+  try {
+    if (!getSession()) return;
+    if (USE_MOCK) await mockCall(() => undefined, 0);
+    else await request<void>('/admin/auth/logout', { method: 'POST' });
+  } catch {
+    // 서버 쪽 정리는 refresh 기한(8시간)으로 끝난다. 화면은 로그아웃으로 처리한다
+  } finally {
+    endSession('logout');
+  }
+}

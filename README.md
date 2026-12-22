@@ -1,14 +1,100 @@
 # 바로바로 관리자 웹
 
-바로바로 운영자가 회원·계약·거래 현황과 처리 이력을 조회하는 관리자 웹이다. 관리자 API는 Gateway를 통해 `admin-service`가 제공한다.
+바로바로 운영자가 회원, 계약, 거래 현황과 처리 이상 건, 서비스 상태를 조회하는 관리자 웹이다. 관리자 API는 Gateway를 통해 `admin-service`가 제공한다. 웹은 **React 19 + TypeScript + Vite**로 만든다(ADMIN 기획 확정 7, 2026-12-18). 빌드하면 정적 파일(`dist/`)만 나와 비공개 S3 + CloudFront에 올린다.
 
-현재는 **요구사항과 API 계약 확정 전 초기화 단계**다. 관리자 웹 소스와 패키지 명세가 추가되면 Node 버전, 설치·실행·테스트·빌드 명령과 공개 환경 변수 예시를 이 문서에 기록한다.
+지금은 **관리자 웹 기반(WBS 4.7.1)** 단계다. 로그인 화면 모양, 왼쪽 메뉴 6개와 위쪽 이름과 역할 표시, 화면 자리, 관리자 토큰 처리(sessionStorage, 401 자동 갱신)가 있고, 화면마다 내용은 4.7.2~4.7.9에서 채운다. 관리자 로그인 API(3.8.1)가 생기기 전이라 기본은 목업으로 돈다.
 
-관리자 웹 CI는 `develop`과 `main` 대상 PR 및 push에서 실행된다. 초기 설정은 Node 24와 npm을 사용한다. 루트에 `package.json`이 생기면 `package-lock.json`과 `build` 스크립트를 요구한다. 타입 검사, 린트, 테스트 스크립트는 정의된 경우에 실행한다.
+## 처음 실행
+
+Node 24, npm 11 기준이다. 잠금 파일은 `package-lock.json`이다.
+
+```powershell
+git clone --branch develop https://github.com/cnsFinalProject/FrontEnd-Admin.git
+cd FrontEnd-Admin
+npm install
+cp .env.example .env
+npm run dev
+```
+
+브라우저에서 `http://localhost:5173`을 열면 로그인 화면이 뜬다. 목업 계정은 아래 표의 아이디에 **8자 이상 아무 비밀번호**다. 8자보다 짧으면 로그인 실패 화면(01b)이 나온다.
+
+| 아이디 | 이름 | 역할 |
+| --- | --- | --- |
+| `admin01` | 김운영 | ADMIN |
+| `risk01` | 이관리 | RISK_MANAGER |
+| `viewer01` | 박조회 | VIEWER |
+
+## 스크립트
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `npm run dev` | 개발 서버(Vite). `/api` 요청은 `VITE_DEV_PROXY_TARGET`으로 넘긴다 |
+| `npm run typecheck` | `tsc --noEmit` 타입 검사 |
+| `npm run lint` | ESLint(typescript-eslint, react-hooks, react-refresh + 저장소 규칙) |
+| `npm test` | `src/**/*.test.ts`를 Node 내장 테스트로 실행 |
+| `npm run check` | typecheck, lint, test를 차례로. PR 전에 돌린다 |
+| `npm run build` | `dist/`로 정적 빌드 |
+| `npm run preview` | 빌드 결과를 로컬에서 열기 |
+
+관리자 웹 CI(`.github/workflows/ci.yml`)는 `develop`과 `main` 대상 PR 및 push에서 Node 24로 `npm ci` 뒤 typecheck, lint, test, build를 실행한다.
+
+## 환경 변수
+
+`VITE_`로 시작하는 값은 브라우저 배포 파일에 그대로 들어간다. 비밀 값은 넣지 않는다. `.env`를 바꾸면 개발 서버를 다시 켠다.
+
+| 이름 | 기본(.env.example) | 뜻 |
+| --- | --- | --- |
+| `VITE_USE_MOCK` | `1` | `1`이면 `src/api/mock` 목업, 그 밖의 값이면 실제 API. 실제 API 빌드에는 목업 분기가 빠진다 |
+| `VITE_API_BASE_URL` | 비움 | gateway 주소. 비우면 같은 주소의 `/api/v1`을 부른다 |
+| `VITE_DEV_PROXY_TARGET` | `http://localhost:8080` | 개발 서버가 `/api`를 넘길 곳(로컬 gateway). 배포 파일에는 쓰이지 않는다 |
+
+로컬에서 실제 gateway를 부를 때는 `VITE_USE_MOCK=0`, `VITE_API_BASE_URL`은 비우고 개발 서버의 넘기기를 쓴다. 그러면 gateway의 `ADMIN_WEB_ORIGIN`(CORS) 설정 없이 부를 수 있다. 배포 주소에서 gateway를 직접 부르려면 gateway에 관리자 웹 주소를 `ADMIN_WEB_ORIGIN`으로 넣어야 한다(WBS 2.1.7). gateway CORS는 `Authorization`, `Content-Type` 헤더만 허용하므로 다른 요청 헤더를 붙이지 않는다.
+
+## 관리자 토큰 처리
+
+근거는 ADMIN 기획 확정 8~11, API 명세 초안 v0.6.54 API-ADM-01, 09, 10이다.
+
+- 로그인(API-ADM-01) 응답의 토큰 두 개와 이름과 역할을 브라우저 **sessionStorage** 한 키(`baroborrow.admin.session`)에 둔다. 탭을 닫으면 사라지고 다른 탭과 나누지 않는다. localStorage와 쿠키는 쓰지 않는다.
+- access는 15분, refresh는 로그인한 때부터 8시간이다. 갱신해도 8시간은 늘지 않는다. 8시간이 지났으면 서버에 묻지 않고 로그인 화면(01c 「로그인 시간이 끝났어요」)으로 보낸다.
+- API가 401이면 refresh로 새 토큰을 받아(API-ADM-09) 같은 요청을 한 번 다시 보낸다. 동시에 여러 요청이 401이어도 재발급은 한 번만 한다. refresh는 쓸 때마다 새것으로 바뀌고, 이미 쓴 것을 다시 쓰면 로그인이 끝나기 때문이다.
+- 재발급이 401이거나 새 토큰으로 다시 보낸 요청도 401이면 저장소를 비우고 01c로 보낸다. 403은 갱신하지 않고 화면에 넘긴다.
+- 로그아웃(API-ADM-10)은 서버 응답과 관계없이 이 브라우저의 토큰을 지운다. 로그인이 끝나면(로그아웃, 만료) 조회 캐시(TanStack Query)도 비운다.
+
+코드는 `src/api/client.ts`, `src/lib/session.ts`, 테스트는 `src/api/client.test.ts`, `src/api/auth.test.ts`, `src/lib/session.test.ts`에 있다.
+
+## 폴더와 주인
+
+관리자 웹은 프론트와 백엔드 모두 진성민이 맡는다. 앱 저장소(FrontEnd)의 나눔(`app/` 주소만, `src/features/` 화면, `src/api/` 서버 부르기, `src/ui/` 디자인 토큰)을 그대로 따른다.
+
+```
+index.html, vite.config.ts      Vite 진입과 개발 서버 넘기기
+src/
+  main.tsx                      시작: 글꼴, 디자인 토큰, 조회 캐시, 주소표
+  app/                          주소표(router.tsx), 로그인 확인(RequireLogin), 화면 오류
+  features/login/               01 로그인(ADM01Login), 계정 권한 표
+  features/layout/              왼쪽 메뉴와 위쪽 이름과 역할, 로그아웃
+  features/placeholder/         화면 자리(4.7.3~4.7.9에서 바꿈)
+  api/client.ts                 fetch 래퍼, 401 자동 갱신
+  api/auth.ts                   로그인, 로그아웃(API-ADM-01, 10)
+  api/config.ts                 VITE_ 환경 값
+  api/mock/                     목업 틀(mockCall)과 fixtures
+  lib/session.ts                토큰 저장(sessionStorage는 이 파일만 다룸)
+  domain/menu.ts                메뉴 6개, 화면 번호, WBS, 피그마 노드
+  ui/theme.ts                   디자인 토큰(피그마 「1219 ADMIN」 실측), CSS 변수로 넣음
+  ui/ErrorPanel.tsx             07 불러오지 못함 판
+  testing/                      테스트 도우미(테스트에서만 불러옴)
+  assets/                       로고, 수달 그림(피그마 1219 ADMIN과 같은 그림)
+```
+
+화면은 `src/api/*.ts` 함수만 부르고 `fetch`를 직접 쓰지 않는다. 색은 `src/ui/theme.ts`에서만 정하고 `.css`는 `var(--color-...)`만 쓴다. 이 두 가지와 저장소 규칙(sessionStorage는 `src/lib/session.ts`만, 화면 문구에 가운데 점 금지)은 lint와 `src/ui/theme.test.ts`가 검사한다.
+
+## 문서
 
 - [관리자 요구사항](docs/requirements.md)
-- [관리자 웹 설계 및 연동 초안](docs/admin.md)
+- [관리자 웹 설계 및 연동](docs/admin.md)
 - [협업 규칙](CONTRIBUTING.md)
-- [코딩·AI 작업 지침](AGENTS.md)
+- [코딩과 AI 작업 지침](AGENTS.md)
 
-배포 계획은 정적 웹 빌드 결과를 전용 비공개 S3 버킷에 올리고 CloudFront로 제공하는 구조다. PR에서 웹 빌드를 검증하고 `main`에 병합한 버전을 GitHub Actions로 배포할 예정이다. 배포 워크플로는 AWS OIDC 역할, 버킷, 배포 식별자와 빌드 명령이 정해지면 추가한다.
+## 배포
+
+정적 웹 빌드 결과를 전용 비공개 S3 버킷에 올리고 CloudFront로 제공한다. PR에서 웹 빌드를 검증하고 `main`에 병합한 버전을 GitHub Actions로 배포할 예정이다(WBS 2.1.7). 배포 워크플로는 AWS OIDC 역할, 버킷, 배포 식별자가 정해지면 추가한다. CloudFront는 없는 주소(`/overview` 등)를 `index.html`로 돌려주도록 설정해야 새로 고침이 된다.

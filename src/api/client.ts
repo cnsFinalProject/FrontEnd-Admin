@@ -1,0 +1,201 @@
+// API 호출 공통 층 · 주인: 진성민
+// 화면은 이 파일을 직접 부르지 않고 src/api/<도메인>.ts 함수만 부른다.
+// 기준: API 명세 초안 v0.6.54 「개요·공통 규칙」(주소, 인증, 실패 응답), API-ADM-09(토큰 재발급).
+//
+// 관리자 토큰 처리(확정 8~11):
+// - 요청마다 Authorization: Bearer <accessToken>. gateway CORS 가 Authorization, Content-Type 만 허용하므로 다른 헤더는 붙이지 않는다
+// - 401 이면 refresh 로 한 번만 새 토큰을 받고 같은 요청을 한 번 다시 보낸다
+// - 동시에 여러 요청이 401 이어도 재발급은 한 번만(refresh 는 쓰면 바뀌므로 두 번 쓰면 로그인이 끝난다, 확정 11)
+// - 재발급이 401 이거나 다시 보낸 요청도 401 이면 저장소를 비우고 로그인 화면으로(01c 로그인 시간이 끝났어요)
+
+import type { AdminRefreshResponse, ApiError } from '../types/index.ts';
+import { endSession, getSession, isRefreshExpired, replaceTokens } from '../lib/session.ts';
+
+/** 모든 API 는 gateway 의 /api/v1 아래에 있다(공통 규칙 「주소」). 함수에는 명세의 Path 만 넘긴다 */
+export const API_PREFIX = '/api/v1';
+
+export const DEFAULT_TIMEOUT_MS = 10_000;
+
+/** API-ADM-09 */
+export const REFRESH_PATH = '/admin/auth/token/refresh';
+
+let baseUrl = '';
+
+/** main.tsx 가 시작할 때 config 의 API_BASE_URL 을 넣는다. 테스트도 이 함수로 넣는다 */
+export function setApiBaseUrl(url: string): void {
+  baseUrl = url.replace(/\/+$/, '');
+}
+
+export function apiError(code: string, message: string, status = 0): ApiError {
+  return { code, message, status };
+}
+
+export function isApiError(value: unknown): value is ApiError {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as ApiError).code === 'string' &&
+    typeof (value as ApiError).message === 'string' &&
+    typeof (value as ApiError).status === 'number'
+  );
+}
+
+export type RequestOptions = {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  query?: Record<string, string | number | boolean | undefined>;
+  timeoutMs?: number;
+  /** 로그인 전 API(로그인, 토큰 재발급)는 false */
+  auth?: boolean;
+};
+
+function buildUrl(path: string, query?: RequestOptions['query']): string {
+  const url = `${baseUrl}${API_PREFIX}${path.startsWith('/') ? path : `/${path}`}`;
+  if (!query) return url;
+  const params = Object.entries(query)
+    .filter(([, value]) => value !== undefined)
+    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(String(value))}`)
+    .join('&');
+  return params ? `${url}?${params}` : url;
+}
+
+function pickApiErrorExtras(payload: Record<string, unknown>): Partial<ApiError> {
+  const extras: Partial<ApiError> = {};
+  if (Array.isArray(payload.fieldErrors)) extras.fieldErrors = payload.fieldErrors as ApiError['fieldErrors'];
+  if (typeof payload.details === 'object' && payload.details !== null) {
+    extras.details = payload.details as Record<string, unknown>;
+  }
+  if (typeof payload.traceId === 'string') extras.traceId = payload.traceId;
+  return extras;
+}
+
+/** fetch 한 번. 실패하면 언제나 ApiError 를 던진다 */
+async function send<T>(path: string, options: RequestOptions, accessToken: string | null): Promise<T> {
+  const { method = 'GET', body, query, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response: Response;
+  let text: string;
+  try {
+    response = await fetch(buildUrl(path, query), {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+      // 토큰은 헤더로만 보낸다. 쿠키는 쓰지 않는다(gateway CORS 가안)
+      credentials: 'omit',
+    });
+    text = await response.text();
+  } catch {
+    if (controller.signal.aborted) {
+      throw apiError('TIMEOUT', '응답이 늦어요. 잠시 뒤 다시 시도해 주세요.');
+    }
+    throw apiError('NETWORK_ERROR', '서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.');
+  } finally {
+    clearTimeout(timer);
+  }
+
+  let data: unknown = undefined;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+  }
+
+  if (!response.ok) {
+    const payload = (typeof data === 'object' && data !== null ? data : {}) as Record<string, unknown>;
+    throw {
+      ...apiError(
+        typeof payload.code === 'string' ? payload.code : `HTTP_${response.status}`,
+        typeof payload.message === 'string' ? payload.message : '요청을 처리하지 못했어요.',
+        response.status,
+      ),
+      ...pickApiErrorExtras(payload),
+    } satisfies ApiError;
+  }
+  return data as T;
+}
+
+const SESSION_ENDED: ApiError = apiError('SESSION_ENDED', '로그인 시간이 끝났어요. 다시 로그인해 주세요.', 401);
+
+let refreshing: Promise<boolean> | null = null;
+
+/**
+ * refresh 토큰으로 새 토큰을 받는다. 이미 받는 중이면 그 결과를 같이 기다린다(한 번만).
+ * true = 새 토큰 저장됨, false = 로그인이 끝남(저장소 비움). 네트워크 오류 같은 그 밖의 실패는 그대로 던진다.
+ */
+export function refreshTokens(): Promise<boolean> {
+  if (!refreshing) {
+    refreshing = (async () => {
+      const session = getSession();
+      if (!session) return false;
+      if (isRefreshExpired(session)) {
+        endSession('expired');
+        return false;
+      }
+      try {
+        const result = await send<AdminRefreshResponse>(
+          REFRESH_PATH,
+          { method: 'POST', body: { refreshToken: session.refreshToken } },
+          null,
+        );
+        replaceTokens(result.tokens);
+        return true;
+      } catch (error) {
+        // REFRESH_TOKEN_INVALID(만료, 폐기, 재사용)와 그 밖의 401 은 로그인을 끝낸다
+        if (isApiError(error) && error.status === 401) {
+          endSession('expired');
+          return false;
+        }
+        throw error;
+      }
+    })().finally(() => {
+      refreshing = null;
+    });
+  }
+  return refreshing;
+}
+
+/**
+ * 관리자 API 요청. auth 가 기본(true)이면 저장된 access 토큰을 붙이고, 401 이면 재발급 뒤 한 번 다시 보낸다.
+ * - 로그인 정보가 없으면 보내지 않고 SESSION_ENDED(401)를 던진다
+ * - 재발급이 끝난 뒤에 도착한 옛 토큰의 401 은 재발급하지 않고 새 토큰으로 다시 보낸다
+ */
+export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (options.auth === false) return send<T>(path, options, null);
+
+  const session = getSession();
+  if (!session) throw SESSION_ENDED;
+  const usedToken = session.accessToken;
+  try {
+    return await send<T>(path, options, usedToken);
+  } catch (error) {
+    if (!isApiError(error) || error.status !== 401) throw error;
+  }
+
+  const current = getSession();
+  if (!current) throw SESSION_ENDED;
+  if (current.accessToken === usedToken) {
+    const refreshed = await refreshTokens();
+    if (!refreshed) throw SESSION_ENDED;
+  }
+
+  const retryToken = getSession()?.accessToken;
+  if (!retryToken) throw SESSION_ENDED;
+  try {
+    return await send<T>(path, options, retryToken);
+  } catch (error) {
+    if (isApiError(error) && error.status === 401) {
+      // 새 토큰도 거절됨 = 로그아웃된 로그인(확정 10). 다시 갱신하지 않는다
+      endSession('expired');
+      throw SESSION_ENDED;
+    }
+    throw error;
+  }
+}

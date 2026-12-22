@@ -1,0 +1,27 @@
+// 주소표 · 주인: 진성민
+// app/ 은 주소만 정한다. 화면은 src/features/ 에 있다(앱 FrontEnd 의 docs/structure.md 원칙 4 와 같다).
+import { createBrowserRouter, Navigate } from 'react-router';
+import { MENU, HOME_PATH, LOGIN_PATH } from '../domain/menu.ts';
+import { AdminLayout } from '../features/layout/AdminLayout.tsx';
+import { ADM01Login } from '../features/login/ADM01Login.tsx';
+import { ScreenPlaceholder } from '../features/placeholder/ScreenPlaceholder.tsx';
+import { RequireLogin } from './RequireLogin.tsx';
+import { NotFound, RouteError } from './RouteError.tsx';
+
+export const router = createBrowserRouter([
+  { path: LOGIN_PATH, element: <ADM01Login />, errorElement: <RouteError /> },
+  {
+    path: '/',
+    element: (
+      <RequireLogin>
+        <AdminLayout />
+      </RequireLogin>
+    ),
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: <Navigate to={HOME_PATH} replace /> },
+      ...MENU.map((item) => ({ path: item.path.slice(1), element: <ScreenPlaceholder item={item} /> })),
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+]);

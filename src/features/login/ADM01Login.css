@@ -1,0 +1,266 @@
+/* 01 로그인(2277:567, 12.22 다3·바2) 1440 x 900 실측: 로고 (56,34), 수달 (100,110) 폭 400, 권한 표 (120,630) 폭 520,
+   제목 76 Black, 로그인 판 (805,278) 폭 480 r24, 아래 바 40 높이. 01b 오류 칸과 01c 안내 칸은 판 안 같은 자리(416 x 48 r14). */
+.login {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-dark);
+  color: var(--color-on-dark);
+}
+
+.login__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 34px 56px 0;
+}
+
+.login__icon {
+  border-radius: var(--radius-control);
+}
+
+.login__pill {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-on-dark-muted);
+  border: 1.5px solid var(--color-line-on-dark);
+  border-radius: 16px;
+  padding: 4px 12px;
+}
+
+.login__main {
+  flex: 1;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 clamp(60px, 10.8vw, 155px) 32px clamp(60px, 7vw, 100px);
+}
+
+.login__left {
+  margin-top: 24px;
+  width: 540px;
+  flex: none;
+}
+
+.login__otter {
+  display: block;
+  width: 400px;
+  height: auto;
+}
+
+.login__right {
+  margin-top: 82px;
+  width: 480px;
+  flex: none;
+}
+
+.login__title {
+  font-size: 76px;
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 1.3;
+  color: var(--color-on-dark-strong);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.login__card {
+  margin-top: 11px;
+  background: linear-gradient(var(--color-surface), var(--status-gry-soft));
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: 30px 32px 44px;
+  color: var(--color-ink);
+  display: flex;
+  flex-direction: column;
+}
+
+.login__label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-muted);
+  margin-bottom: 8px;
+}
+
+.login__input {
+  height: 54px;
+  border: 1.5px solid var(--color-line);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  padding: 0 17px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-ink);
+  margin-bottom: 24px;
+}
+
+.login__input::placeholder {
+  color: var(--color-placeholder);
+  font-weight: 500;
+}
+
+.login__input:focus {
+  outline: none;
+  border-color: var(--color-action);
+}
+
+.login__input.is-error {
+  border-color: var(--status-red-solid);
+}
+
+.login__notice {
+  min-height: 48px;
+  margin: -2px 0 18px;
+  border-radius: var(--radius-control);
+  border: 1.33px solid;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.login__notice strong {
+  font-weight: 800;
+}
+
+.login__notice span {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.login__notice.is-red {
+  border-color: var(--status-red-solid);
+  color: var(--status-red-solid);
+}
+
+.login__notice.is-yellow {
+  border-color: var(--status-yel-solid);
+  background: var(--status-yel-soft);
+  color: var(--status-yel-deep);
+}
+
+.login__button {
+  height: 56px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-action);
+  color: var(--color-surface);
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: var(--shadow-button);
+  margin-top: 6px;
+}
+
+.login__button:disabled {
+  cursor: progress;
+  opacity: 0.85;
+}
+
+.login__hint {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-caption);
+}
+
+.login__bar {
+  height: 40px;
+  flex: none;
+  background: var(--color-bar);
+  color: var(--color-dark);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 40px;
+}
+
+/* 계정 권한 표 */
+.role-table {
+  margin: 41px 0 0 20px;
+  width: 520px;
+}
+
+.role-table__title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-on-dark-muted);
+  margin-bottom: 14px;
+}
+
+.role-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.role-table thead th {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  padding: 0 0 10px;
+  text-align: center;
+  color: var(--color-on-dark-muted);
+}
+
+.role-table thead th.is-admin {
+  color: var(--color-accent-yellow);
+}
+
+.role-table tbody th,
+.role-table td {
+  padding: 12px 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  border-top: 1px solid var(--color-dark-raised);
+}
+
+.role-table tbody th {
+  text-align: left;
+  color: var(--color-on-dark);
+}
+
+.role-table td {
+  width: 96px;
+  text-align: center;
+}
+
+.role-table__check {
+  display: inline-flex;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-pill);
+  align-items: center;
+  justify-content: center;
+  background: var(--color-action);
+  color: var(--color-on-dark);
+  vertical-align: middle;
+}
+
+.role-table__check.is-strong {
+  background: var(--color-due);
+  color: var(--color-dark);
+}
+
+.role-table__no {
+  display: inline-block;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-line-on-dark);
+  vertical-align: middle;
+}
+
+.role-table__note {
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-on-dark-faint);
+}
