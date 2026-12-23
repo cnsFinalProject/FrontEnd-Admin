@@ -72,8 +72,11 @@ function pickApiErrorExtras(payload: Record<string, unknown>): Partial<ApiError>
   return extras;
 }
 
+/** body 는 이미 JSON 문자열이다 */
+type SendOptions = Omit<RequestOptions, 'body'> & { body?: string };
+
 /** fetch 한 번. 실패하면 언제나 ApiError 를 던진다 */
-async function send<T>(path: string, options: RequestOptions, accessToken: string | null): Promise<T> {
+async function send<T>(path: string, options: SendOptions, accessToken: string | null): Promise<T> {
   const { method = 'GET', body, query, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -87,7 +90,7 @@ async function send<T>(path: string, options: RequestOptions, accessToken: strin
     response = await fetch(buildUrl(path, query), {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body,
       signal: controller.signal,
       // 토큰은 헤더로만 보낸다. 쿠키는 쓰지 않는다(gateway CORS 가안)
       credentials: 'omit',
@@ -170,7 +173,7 @@ async function refreshOnce(session: AdminSession, login: number): Promise<boolea
   try {
     const result = await send<AdminRefreshResponse>(
       REFRESH_PATH,
-      { method: 'POST', body: { refreshToken: session.refreshToken } },
+      { method: 'POST', body: JSON.stringify({ refreshToken: session.refreshToken }) },
       null,
     );
     // 기다리는 사이 로그아웃하거나 다시 로그인했으면 옛 로그인의 토큰을 저장하지 않는다
@@ -198,7 +201,9 @@ async function refreshOnce(session: AdminSession, login: number): Promise<boolea
  * - 요청을 시작한 로그인과 지금 로그인이 같을 때만 다시 보낸다. 재반환 같은 요청이 다른 운영자 이름으로 나가지 않게
  */
 export async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  if (options.auth === false) return send<T>(path, options, null);
+  // 다시 보낼 때도 처음 내용 그대로 나가게 여기서 한 번만 문자열로 만든다
+  const fixed: SendOptions = { ...options, body: options.body === undefined ? undefined : JSON.stringify(options.body) };
+  if (options.auth === false) return send<T>(path, fixed, null);
 
   const session = getSession();
   const login = currentLogin();
@@ -209,7 +214,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
   const usedToken = session.accessToken;
   try {
-    return await send<T>(path, options, usedToken);
+    return await send<T>(path, fixed, usedToken);
   } catch (error) {
     if (!isApiError(error) || error.status !== 401 || options.refreshOn401 === false) throw error;
   }
@@ -221,7 +226,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const retryToken = currentLogin() === login ? getSession()?.accessToken : undefined;
   if (!retryToken) throw sessionEnded();
   try {
-    return await send<T>(path, options, retryToken);
+    return await send<T>(path, fixed, retryToken);
   } catch (error) {
     if (isApiError(error) && error.status === 401) {
       // 새 토큰도 거절됨 = 로그아웃된 로그인(확정 10). 다시 갱신하지 않는다

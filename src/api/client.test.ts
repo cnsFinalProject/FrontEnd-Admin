@@ -287,3 +287,51 @@ test('A 의 재발급이 끝나지 않았어도 B 의 401 은 B 의 refresh 로 
   assert.equal(getSession()?.accessToken, 'access-6');
   assert.deepEqual(getSession()?.operator, viewer);
 });
+
+test('A 의 재발급이 B 의 재발급보다 먼저 끝나도 B 의 재발급은 한 번만 한다', async () => {
+  const gateA = gate();
+  const gateB = gate();
+  const f = fakeFetch(async (call) => {
+    if (isRefresh(call)) {
+      if ((call.body as { refreshToken: string }).refreshToken === 'refresh-1') {
+        await gateA.opened;
+        return json(200, { tokens: tokens(2) });
+      }
+      await gateB.opened;
+      return json(200, { tokens: tokens(6) });
+    }
+    return bearer(call) === 'Bearer access-6' ? json(200, {}) : unauthenticated();
+  });
+  restore = f.restore;
+  const settle = () => new Promise((r) => setTimeout(r, 10));
+  const old = request('/admin/dashboard');
+  await settle();
+  switchToB();
+  const first = request('/admin/dashboard');
+  await settle();
+  gateA.release();
+  await assert.rejects(old, { code: 'SESSION_ENDED' });
+  const second = request('/admin/issues'); // B 가 아직 받는 중일 때 온 두 번째 401
+  await settle();
+  gateB.release();
+  await Promise.all([first, second]);
+  assert.deepEqual(
+    f.calls.filter(isRefresh).map((call) => (call.body as { refreshToken: string }).refreshToken),
+    ['refresh-1', 'refresh-5'],
+  );
+  assert.equal(getSession()?.accessToken, 'access-6');
+});
+
+test('응답을 기다리는 사이 부른 쪽이 본문 객체를 고쳐도 처음 내용으로 다시 보낸다', async () => {
+  const f = fakeFetch((call) => {
+    if (isRefresh(call)) return json(200, { tokens: tokens(2) });
+    return bearer(call) === 'Bearer access-1' ? unauthenticated() : json(200, {});
+  });
+  restore = f.restore;
+  const body = { reason: '처음 적은 이유' };
+  const sending = request(RETRY_PATH, { method: 'POST', body });
+  body.reason = '고친 이유';
+  await sending;
+  const sent = f.calls.filter((call) => !isRefresh(call));
+  assert.deepEqual(sent.map((call) => call.body), [{ reason: '처음 적은 이유' }, { reason: '처음 적은 이유' }]);
+});
