@@ -4,21 +4,15 @@
 import { useEffect, type ReactNode } from 'react';
 import { Navigate } from 'react-router';
 import { LOGIN_PATH } from '../domain/menu.ts';
-import { endSession, isRefreshExpired } from '../lib/session.ts';
+import { endSessionAtExpiry, isRefreshExpired } from '../lib/session.ts';
 import { useSession } from '../lib/useSession.ts';
 
 export function RequireLogin({ children }: { children: ReactNode }) {
   const session = useSession();
   const expired = session ? isRefreshExpired(session) : false;
 
-  const until = session?.refreshTokenExpiresAt;
-
-  // 화면을 그대로 열어 두어도 기한이 되면 끝낸다. 재발급해도 기한은 같다
-  useEffect(() => {
-    if (until === undefined) return;
-    const timer = setTimeout(() => endSession('expired'), expired ? 0 : Date.parse(until) - Date.now());
-    return () => clearTimeout(timer);
-  }, [until, expired]);
+  // 화면을 그대로 열어 두어도 기한이 되면 끝낸다
+  useEffect(() => (session ? endSessionAtExpiry(session) : undefined), [session]);
 
   if (!session || expired) return <Navigate to={LOGIN_PATH} replace />;
   return children;

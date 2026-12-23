@@ -122,6 +122,23 @@ export function isRefreshExpired(session: AdminSession, now: number = Date.now()
   return Number.isNaN(until) || until <= now;
 }
 
+/** setTimeout 이 받는 가장 긴 시간(약 24.8일). 이보다 길면 바로 실행된다 */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
+/**
+ * refresh 기한이 되면 로그인을 끝내게 예약한다. 이미 지났거나 기한을 못 읽으면 바로 끝낸다.
+ * 돌려준 함수를 부르면 예약을 지운다. PC 시계가 많이 늦어 남은 시간이 아주 길게 나와도 바로 끝내지 않는다.
+ */
+export function endSessionAtExpiry(session: AdminSession): () => void {
+  if (isRefreshExpired(session)) {
+    endSession('expired');
+    return () => {};
+  }
+  const left = Date.parse(session.refreshTokenExpiresAt) - Date.now();
+  const timer = setTimeout(() => endSession('expired'), Math.min(left, MAX_TIMEOUT_MS));
+  return () => clearTimeout(timer);
+}
+
 export function subscribeSession(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
