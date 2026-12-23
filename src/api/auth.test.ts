@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
-import { fakeFetch, json, memoryStorage, tokens } from '../testing/fakes.ts';
-import { getSession, peekEndReason, SESSION_KEY, subscribeSession, takeEndReason } from '../lib/session.ts';
+import { fakeFetch, gate, json, memoryStorage, tokens } from '../testing/fakes.ts';
+import { endSession, getSession, peekEndReason, SESSION_KEY, startSession, subscribeSession, takeEndReason } from '../lib/session.ts';
 import { login, logout } from './auth.ts';
-import { setApiBaseUrl } from './client.ts';
+import { request, setApiBaseUrl } from './client.ts';
 
 let storage: ReturnType<typeof memoryStorage>;
 let restore: () => void = () => {};
@@ -66,4 +66,39 @@ test('로그아웃이 401 이어도 재발급하지 않고, 만료(01c)가 아�
   assert.deepEqual(reasons, ['logout'], '중간에 expired 알림이 없어야 로그인 화면이 01c 로 열리지 않는다');
   assert.equal(getSession(), null);
   assert.equal(takeEndReason(), 'logout');
+});
+
+test('늦게 끝난 A 의 로그아웃이 그 사이 로그인한 B 를 지우지 않는다', async () => {
+  const logoutGate = gate();
+  const f = fakeFetch(async () => {
+    await logoutGate.opened;
+    return new Response(null, { status: 204 });
+  });
+  restore = f.restore;
+  startSession(tokens(1), { name: '김운영', role: 'ADMIN' });
+  const leaving = logout();
+  endSession('expired'); // 로그아웃 응답을 기다리는 사이 A 의 다른 요청이 로그인을 끝냄
+  startSession(tokens(5), { name: '박조회', role: 'VIEWER' });
+  logoutGate.release();
+  await leaving;
+  assert.equal(getSession()?.accessToken, 'access-5');
+});
+
+test('로그아웃하는 사이 재발급이 끝나도 옛 로그인이 되살아나지 않는다', async () => {
+  const refreshGate = gate();
+  const f = fakeFetch(async (call) => {
+    if (call.url.endsWith('/admin/auth/logout')) return new Response(null, { status: 204 });
+    if (!call.url.endsWith('/token/refresh')) return json(401, { code: 'UNAUTHENTICATED', message: '' });
+    await refreshGate.opened;
+    return json(200, { tokens: tokens(2) });
+  });
+  restore = f.restore;
+  startSession(tokens(1), { name: '김운영', role: 'ADMIN' });
+  const old = request('/admin/dashboard');
+  while (f.calls.length < 2) await new Promise((r) => setTimeout(r, 1));
+  await logout();
+  refreshGate.release();
+  await assert.rejects(old, { code: 'SESSION_ENDED' });
+  assert.equal(getSession(), null);
+  assert.equal(storage.map.size, 0);
 });

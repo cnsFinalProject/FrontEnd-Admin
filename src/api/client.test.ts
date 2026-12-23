@@ -182,3 +182,108 @@ test('재발급 200 응답에 tokens 가 없거나 모양이 틀리면 저장하
   assert.equal(getSession(), null);
   assert.equal(takeEndReason(), 'expired');
 });
+
+// 계정이 바뀐 뒤 늦게 온 응답. 요청을 시작한 로그인과 지금 로그인이 다르면 B 의 토큰을 쓰지도, B 의 로그인을 끝내지도 않는다
+const viewer = { name: '박조회', role: 'VIEWER' as const };
+const RETRY_PATH = '/admin/transfers/7/return-retry';
+const unauthenticated = () => json(401, { code: 'UNAUTHENTICATED', message: '' });
+
+function switchToB() {
+  endSession('logout');
+  startSession(tokens(5), viewer);
+}
+
+function assertBKept() {
+  assert.equal(getSession()?.accessToken, 'access-5');
+  assert.deepEqual(getSession()?.operator, viewer);
+}
+
+test('A 의 재반환 요청이 늦게 401 을 받았을 때 B 로 로그인해 있으면, B 의 토큰으로 다시 보내지 않고 SESSION_ENDED 로 끝낸다', async () => {
+  const late = gate();
+  const f = fakeFetch(async (call) => {
+    if (bearer(call) === 'Bearer access-1') {
+      await late.opened;
+      return unauthenticated();
+    }
+    return json(200, {});
+  });
+  restore = f.restore;
+  const old = request(RETRY_PATH, { method: 'POST', body: { reason: 'A 가 적은 이유' } });
+  switchToB();
+  late.release();
+  await assert.rejects(old, { code: 'SESSION_ENDED' });
+  assert.deepEqual(f.calls.map(bearer), ['Bearer access-1'], 'A 의 토큰으로 한 번 보낸 것뿐');
+  assertBKept();
+});
+
+test('같은 운영자가 다시 로그인한 것도 다른 로그인으로 본다', async () => {
+  const late = gate();
+  const f = fakeFetch(async (call) => {
+    if (bearer(call) === 'Bearer access-1') {
+      await late.opened;
+      return unauthenticated();
+    }
+    return json(200, {});
+  });
+  restore = f.restore;
+  const old = request(RETRY_PATH, { method: 'POST', body: { reason: '확인' } });
+  endSession('logout');
+  startSession(tokens(5), operator);
+  late.release();
+  await assert.rejects(old, { code: 'SESSION_ENDED' });
+  assert.equal(f.calls.length, 1);
+});
+
+test('A 의 재발급이 늦게 401 이어도 B 의 로그인은 그대로 둔다', async () => {
+  const refreshGate = gate();
+  const f = fakeFetch(async (call) => {
+    if (isRefresh(call)) await refreshGate.opened;
+    return unauthenticated();
+  });
+  restore = f.restore;
+  const old = request(RETRY_PATH, { method: 'POST', body: { reason: '확인' } });
+  while (!f.calls.some(isRefresh)) await new Promise((r) => setTimeout(r, 1));
+  switchToB();
+  refreshGate.release();
+  await assert.rejects(old, { code: 'SESSION_ENDED' });
+  assert.equal(f.calls.length, 2, '다시 보내지 않는다');
+  assertBKept();
+});
+
+test('재발급 뒤 다시 보낸 A 의 요청이 늦게 401 이어도 B 의 로그인은 그대로 둔다', async () => {
+  const retryGate = gate();
+  const f = fakeFetch(async (call) => {
+    if (isRefresh(call)) return json(200, { tokens: tokens(2) });
+    if (bearer(call) === 'Bearer access-2') await retryGate.opened;
+    return unauthenticated();
+  });
+  restore = f.restore;
+  const old = request('/admin/dashboard');
+  while (!f.calls.some((call) => bearer(call) === 'Bearer access-2')) await new Promise((r) => setTimeout(r, 1));
+  switchToB();
+  retryGate.release();
+  await assert.rejects(old, { code: 'SESSION_ENDED' });
+  assertBKept();
+});
+
+test('A 의 재발급이 끝나지 않았어도 B 의 401 은 B 의 refresh 로 재발급한다', async () => {
+  const refreshGate = gate();
+  const f = fakeFetch(async (call) => {
+    if (isRefresh(call)) {
+      if ((call.body as { refreshToken: string }).refreshToken === 'refresh-5') return json(200, { tokens: tokens(6) });
+      await refreshGate.opened;
+      return json(200, { tokens: tokens(99) });
+    }
+    return bearer(call) === 'Bearer access-6' ? json(200, { ok: true }) : unauthenticated();
+  });
+  restore = f.restore;
+  const old = request('/admin/dashboard');
+  while (!f.calls.some(isRefresh)) await new Promise((r) => setTimeout(r, 1));
+  switchToB();
+  const mine = request<{ ok: boolean }>('/admin/issues');
+  setTimeout(refreshGate.release, 20);
+  assert.deepEqual(await mine, { ok: true });
+  await assert.rejects(old, { code: 'SESSION_ENDED' });
+  assert.equal(getSession()?.accessToken, 'access-6');
+  assert.deepEqual(getSession()?.operator, viewer);
+});

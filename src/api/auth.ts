@@ -3,7 +3,7 @@
 // 4.7.1 은 목업으로 화면 흐름까지, 실제 API 연결 확인은 4.7.2(관리자 로그인 API 3.8.1 뒤)에서 한다.
 
 import type { AdminLoginResponse } from '../types/index.ts';
-import { endSession, getSession, startSession } from '../lib/session.ts';
+import { currentLogin, endSession, startSession } from '../lib/session.ts';
 import { request } from './client.ts';
 import { USE_MOCK } from './config.ts';
 import { mockCall } from './mock/index.ts';
@@ -27,14 +27,16 @@ export async function login(loginId: string, password: string): Promise<AdminLog
  * 저장소를 비우면 main.tsx 의 구독이 조회 캐시도 비운다.
  */
 export async function logout(): Promise<void> {
+  const login = currentLogin();
+  if (login === null) return;
   try {
-    if (!getSession()) return;
     if (USE_MOCK) await mockCall(() => undefined, 0);
     // 401 이어도 재발급하지 않는다. 로그아웃 한 번 때문에 refresh 를 바꾸거나 01c 로 가지 않게
     else await request<void>('/admin/auth/logout', { method: 'POST', refreshOn401: false });
   } catch {
     // 서버 쪽 정리는 refresh 기한(8시간)으로 끝난다. 화면은 로그아웃으로 처리한다
   } finally {
-    endSession('logout');
+    // 응답을 기다리는 사이 이 로그인이 끝나고 다른 계정으로 로그인했으면 그 로그인은 지우지 않는다
+    if (currentLogin() === login) endSession('logout');
   }
 }

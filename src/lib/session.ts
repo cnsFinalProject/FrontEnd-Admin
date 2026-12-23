@@ -72,9 +72,22 @@ function write(next: AdminSession | null): void {
   listeners.forEach((listener) => listener());
 }
 
+// 로그인할 때마다 1씩 늘린다. 재발급은 같은 로그인이라 그대로다
+let loginSeq = 0;
+
+/**
+ * 지금 로그인의 번호. 로그인이 없으면 null.
+ * 응답을 기다리는 사이 로그아웃하고 다시 로그인했는지 볼 때 기다리기 전과 비교한다. 같은 운영자가 다시 로그인해도 다른 번호다.
+ * 새로 고치면 0부터 다시 세지만, 기다리던 요청도 함께 사라져 섞이지 않는다.
+ */
+export function currentLogin(): number | null {
+  return getSession() ? loginSeq : null;
+}
+
 /** 로그인 성공(API-ADM-01) 뒤 */
 export function startSession(tokens: TokenPair, operator: Operator): void {
   lastEndReason = null;
+  loginSeq += 1;
   write({ ...tokens, operator });
 }
 
