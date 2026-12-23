@@ -5,7 +5,7 @@ import { mockLogin } from './auth.ts';
 const PW = 'any-8-chars';
 
 test('목업 로그인: 없는 아이디와 8자보다 짧은 비밀번호는 같은 오류', () => {
-  for (const [id, pw] of [['nobody', PW], ['admin01', 'short']]) {
+  for (const [id, pw] of [['nobody', PW], ['admin01', 'short'], ['__proto__', PW], ['constructor', PW]]) {
     assert.throws(() => mockLogin(id, pw), { code: 'ADMIN_LOGIN_FAILED', status: 401 });
   }
 });

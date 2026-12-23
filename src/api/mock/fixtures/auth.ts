@@ -32,7 +32,9 @@ export function mockTokens(loginAt: number, now: number = loginAt): TokenPair {
 
 /** API-ADM-01 목업. 없는 아이디와 틀린 비밀번호는 같은 오류(어느 쪽이 틀렸는지 알리지 않음) */
 export function mockLogin(loginId: string, password: string, now: number = Date.now()): AdminLoginResponse {
-  const operator = MOCK_OPERATORS[loginId.trim().toLowerCase()];
+  const id = loginId.trim().toLowerCase();
+  // __proto__ 같은 이름이 계정으로 잡히지 않게 직접 적은 아이디만 본다
+  const operator = Object.hasOwn(MOCK_OPERATORS, id) ? MOCK_OPERATORS[id] : null;
   if (!operator || password.length < MOCK_PASSWORD_MIN) {
     mockFail('ADMIN_LOGIN_FAILED', '아이디나 비밀번호가 맞지 않아요.', 401);
   }

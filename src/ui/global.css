@@ -38,8 +38,13 @@ p {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-due);
+  outline: 3px solid var(--color-action);
   outline-offset: 2px;
+}
+
+/* 어두운 왼쪽 메뉴 위에서는 노랑이 보인다 */
+.admin-nav :focus-visible {
+  outline-color: var(--color-due);
 }
 
 .visually-hidden {

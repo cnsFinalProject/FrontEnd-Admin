@@ -55,6 +55,11 @@ export function ADM01Login() {
     }
   }
 
+  /** 고치기 시작한 칸의 오류 안내는 지운다 */
+  function clearNotice(field: LoginNotice['field']) {
+    setNotice((now) => (now?.field === field ? null : now));
+  }
+
   const fieldError = notice?.tone === 'red' ? notice.field : undefined;
 
   return (
@@ -82,7 +87,10 @@ export function ADM01Login() {
               ref={idRef}
               className={`login__input${fieldError === 'loginId' ? ' is-error' : ''}`}
               value={loginId}
-              onChange={(e) => setLoginId(e.target.value)}
+              onChange={(e) => {
+                setLoginId(e.target.value);
+                clearNotice('loginId');
+              }}
               placeholder="아이디를 입력해 주세요"
               autoComplete="username"
               autoFocus
@@ -98,7 +106,10 @@ export function ADM01Login() {
               type="password"
               className={`login__input${fieldError === 'password' ? ' is-error' : ''}`}
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                clearNotice('password');
+              }}
               placeholder="비밀번호를 입력해 주세요"
               autoComplete="current-password"
               aria-invalid={fieldError === 'password'}
