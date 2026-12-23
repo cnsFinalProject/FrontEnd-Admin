@@ -1,0 +1,52 @@
+.placeholder {
+  background: var(--color-surface);
+  border-radius: var(--radius-plate);
+  box-shadow: var(--shadow-plate);
+  padding: 48px 56px;
+}
+
+.placeholder__eyebrow {
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-muted);
+  background: var(--color-chip);
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
+}
+
+.placeholder__title {
+  margin-top: 16px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.6px;
+}
+
+.placeholder__facts {
+  margin: 28px 0 0;
+  display: grid;
+  gap: 12px;
+}
+
+.placeholder__facts div {
+  display: flex;
+  gap: 16px;
+  font-size: 15px;
+}
+
+.placeholder__facts dt {
+  width: 72px;
+  flex: none;
+  font-weight: 700;
+  color: var(--color-caption);
+}
+
+.placeholder__facts dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+.placeholder__facts a {
+  color: var(--color-action);
+}
