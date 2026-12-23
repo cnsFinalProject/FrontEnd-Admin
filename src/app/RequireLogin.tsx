@@ -11,9 +11,14 @@ export function RequireLogin({ children }: { children: ReactNode }) {
   const session = useSession();
   const expired = session ? isRefreshExpired(session) : false;
 
+  const until = session?.refreshTokenExpiresAt;
+
+  // 화면을 그대로 열어 두어도 기한이 되면 끝낸다. 재발급해도 기한은 같다
   useEffect(() => {
-    if (expired) endSession('expired');
-  }, [expired]);
+    if (until === undefined) return;
+    const timer = setTimeout(() => endSession('expired'), expired ? 0 : Date.parse(until) - Date.now());
+    return () => clearTimeout(timer);
+  }, [until, expired]);
 
   if (!session || expired) return <Navigate to={LOGIN_PATH} replace />;
   return children;

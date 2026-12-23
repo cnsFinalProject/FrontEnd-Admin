@@ -193,7 +193,7 @@ async function refreshOnce(session: AdminSession, login: number): Promise<boolea
 
 /**
  * 관리자 API 요청. auth 가 기본(true)이면 저장된 access 토큰을 붙이고, 401 이면 재발급 뒤 한 번 다시 보낸다.
- * - 로그인 정보가 없으면 보내지 않고 SESSION_ENDED(401)를 던진다
+ * - 로그인 정보가 없거나 로그인한 때부터 8시간이 지났으면 보내지 않고 SESSION_ENDED(401)를 던진다
  * - 재발급이 끝난 뒤에 도착한 옛 토큰의 401 은 재발급하지 않고 새 토큰으로 다시 보낸다
  * - 요청을 시작한 로그인과 지금 로그인이 같을 때만 다시 보낸다. 재반환 같은 요청이 다른 운영자 이름으로 나가지 않게
  */
@@ -203,6 +203,10 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   const session = getSession();
   const login = currentLogin();
   if (!session) throw sessionEnded();
+  if (isRefreshExpired(session)) {
+    endSession('expired');
+    throw sessionEnded();
+  }
   const usedToken = session.accessToken;
   try {
     return await send<T>(path, options, usedToken);

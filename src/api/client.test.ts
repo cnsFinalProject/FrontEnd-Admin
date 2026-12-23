@@ -132,7 +132,7 @@ test('refresh 기한(로그인한 때부터 8시간)이 지났으면 서버에 �
   const f = fakeFetch(() => json(401, { code: 'UNAUTHENTICATED', message: '' }));
   restore = f.restore;
   await assert.rejects(request('/admin/dashboard'), { code: 'SESSION_ENDED' });
-  assert.equal(f.calls.filter(isRefresh).length, 0);
+  assert.equal(f.calls.length, 0, '첫 요청도 보내지 않는다');
   assert.equal(takeEndReason(), 'expired');
 });
 
