@@ -9,8 +9,38 @@ import { apiError, request } from './client.ts';
 import { USE_MOCK } from './config.ts';
 import { mockCall } from './mock/index.ts';
 
-function isObject(value: unknown): boolean {
-  return typeof value === 'object' && value !== null;
+/** 값이 없으면 화면이 「—」로 보이는 자리. 명세는 null 이지만 필드가 빠져도 뜻이 바뀌지 않아 그대로 받는다 */
+function isTextOrEmpty(value: unknown): boolean {
+  return value === null || value === undefined || typeof value === 'string';
+}
+
+/**
+ * API-ADM-03 items[] 하나. 빠지거나 타입이 다르면 화면이 「아직」, 「없음」처럼 다른 뜻으로 보이는 필드를 꼭 확인한다.
+ * 상태는 글자인지만 본다. 모르는 상태도 받은 값 그대로 보이기 때문이다(domain/member.ts)
+ */
+function isSummary(value: unknown): value is AdminMemberSummary {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    Number.isSafeInteger(v.userId) &&
+    typeof v.status === 'string' &&
+    v.status !== '' &&
+    typeof v.identityVerified === 'boolean' &&
+    typeof v.primaryAccountSet === 'boolean' &&
+    [v.loginIdMasked, v.nameMasked, v.phoneMasked, v.createdAt].every(isTextOrEmpty)
+  );
+}
+
+/** API-ADM-11 member. 못 읽는 기한은 「기한 지남」으로 보이므로 막는다. signupStep 은 모르는 값이면 화면이 받지 못했다고 보인다 */
+function isMember(value: unknown): value is AdminMember {
+  if (!isSummary(value)) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    typeof v.pinLocked === 'boolean' &&
+    isTextOrEmpty(v.signupStep) &&
+    isTextOrEmpty(v.pendingExpiresAt) &&
+    !(typeof v.pendingExpiresAt === 'string' && Number.isNaN(Date.parse(v.pendingExpiresAt)))
+  );
 }
 
 /** 200 이지만 약속한 모양이 아니면 빈 화면이나 0건이 아니라 「불러오지 못했어요」로 보낸다 */
@@ -24,15 +54,15 @@ export async function searchMembers(query: string): Promise<AdminMemberSummary[]
   const result = USE_MOCK
     ? await import('./mock/fixtures/members.ts').then(({ mockSearchMembers, mockDelay }) => mockCall(() => mockSearchMembers(q), mockDelay(q)))
     : await request<AdminMemberSearchResponse>('/admin/members', { query: { q } });
-  if (!Array.isArray(result?.items) || !result.items.every(isObject)) throw badResponse();
+  if (!Array.isArray(result?.items) || !result.items.every(isSummary)) throw badResponse();
   return result.items;
 }
 
-/** API-ADM-11 */
+/** API-ADM-11. 제목은 누른 회원번호라, 다른 회원의 상세가 오면 두 사람이 섞여 보이지 않게 실패로 보낸다 */
 export async function getMember(userId: number): Promise<AdminMember> {
   const result = USE_MOCK
     ? await import('./mock/fixtures/members.ts').then(({ mockGetMember }) => mockCall(() => mockGetMember(userId)))
     : await request<AdminMemberDetailResponse>(`/admin/members/${userId}`);
-  if (!isObject(result?.member)) throw badResponse();
+  if (!isMember(result?.member) || result.member.userId !== userId) throw badResponse();
   return result.member;
 }
