@@ -1,0 +1,78 @@
+/* 줄 안 알약: 05 계약 목록 30 높이. 제목 옆 알약: 04b 34 높이 */
+.status-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 12px;
+  border: 1.33px solid;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  white-space: nowrap;
+}
+
+.status-pill.is-solid {
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.status-pill.is-red {
+  color: var(--status-red-fg);
+  background: var(--status-red-bg);
+  border-color: var(--status-red-line);
+}
+
+.status-pill.is-blue {
+  color: var(--status-blue-fg);
+  background: var(--status-blue-bg);
+  border-color: var(--status-blue-line);
+}
+
+.status-pill.is-yel {
+  color: var(--status-yel-fg);
+  background: var(--status-yel-bg);
+  border-color: var(--status-yel-line);
+}
+
+.status-pill.is-grn {
+  color: var(--status-grn-fg);
+  background: var(--status-grn-bg);
+  border-color: var(--status-grn-line);
+}
+
+.status-pill.is-gry {
+  color: var(--status-gry-fg);
+  background: var(--status-gry-bg);
+  border-color: var(--status-gry-line);
+}
+
+.status-pill.is-red.is-solid {
+  color: var(--color-surface);
+  background: var(--status-red-solid);
+}
+
+.status-pill.is-blue.is-solid {
+  color: var(--color-surface);
+  background: var(--status-blue-solid);
+}
+
+.status-pill.is-grn.is-solid {
+  color: var(--color-surface);
+  background: var(--status-grn-solid);
+}
+
+.status-pill.is-gry.is-solid {
+  color: var(--color-surface);
+  background: var(--status-gry-solid);
+}
+
+/* 노랑 면에는 흰 글자가 잘 안 보여 짙은 글자를 쓴다 */
+.status-pill.is-yel.is-solid {
+  color: var(--status-yel-fg);
+  background: var(--status-yel-solid);
+}

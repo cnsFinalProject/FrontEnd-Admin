@@ -1,0 +1,80 @@
+/* 04(2277:5897) 실측: 52 높이 r14, 돋보기 16 안쪽, 글자 48부터, 찾기 68 x 38 r12 */
+.search-box__field {
+  position: relative;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px 0 16px;
+  border: 1.33px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.search-box__field.has-value {
+  border-color: var(--color-olive);
+}
+
+.search-box__field.is-error {
+  border-color: var(--status-red-solid);
+}
+
+.search-box__field:focus-within {
+  border-color: var(--color-action);
+  outline: 2px solid var(--color-action);
+}
+
+/* 초점 테두리는 칸 전체에 한 번만. 찾기 버튼은 자기 테두리를 쓴다 */
+.search-box__field:has(.search-box__button:focus-visible) {
+  outline: none;
+}
+
+.search-box__icon {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.search-box__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  padding: 0 12px 0 11px;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.search-box__input::placeholder {
+  color: var(--color-placeholder);
+  font-weight: 500;
+  letter-spacing: -0.7px;
+  opacity: 1;
+}
+
+.search-box__input:focus-visible {
+  outline: none;
+}
+
+.search-box__button {
+  flex: none;
+  width: 68px;
+  height: 38px;
+  border: 1.33px solid var(--color-olive);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-olive);
+}
+
+.search-box__button:hover {
+  background: var(--color-chip);
+}
+
+.search-box__error {
+  margin-top: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--status-red-fg);
+}

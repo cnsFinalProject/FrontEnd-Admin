@@ -18,7 +18,8 @@ body {
   color: var(--color-ink);
   letter-spacing: -0.2px;
   -webkit-font-smoothing: antialiased;
-  min-width: 1200px;
+  /* 창 1200 까지 쓴다. 세로 스크롤 막대(윈도우 17px)가 생겨도 가로로 밀리지 않게 그만큼 뺀다 */
+  min-width: 1180px;
 }
 
 button,

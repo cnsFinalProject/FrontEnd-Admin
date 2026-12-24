@@ -92,6 +92,8 @@ async function send<T>(path: string, options: SendOptions, accessToken: string |
       headers,
       body,
       signal: controller.signal,
+      // 가린 이름과 전화번호, 검색어가 든 주소를 브라우저 디스크 캐시에 남기지 않는다
+      cache: 'no-store',
       // 토큰은 헤더로만 보낸다. 쿠키는 쓰지 않는다(gateway CORS 가안)
       credentials: 'omit',
     });
