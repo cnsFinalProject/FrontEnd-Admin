@@ -104,3 +104,18 @@ test('비어 올 수 있는 값과 모르는 상태, 모르는 단계는 실패�
   answer(() => json(200, { items: [{ ...summary, ...blank, status: 'NEW_ONE' }] }));
   assert.equal((await searchMembers('abc'))[0].status, 'NEW_ONE');
 });
+
+test('pinLocked 의 null 은 이용 중이 아닐 때만 받고, 빠지거나 다른 타입이면 어느 상태든 실패로 던진다', async () => {
+  for (const status of ['PENDING', 'SUSPENDED', 'WITHDRAWN', 'EXPIRED', 'NEW_ONE']) {
+    assert.equal((await getWith({ status, pinLocked: null })).pinLocked, null);
+    for (const pinLocked of [undefined, 'false', 0]) {
+      await assert.rejects(getWith({ status, pinLocked }), { code: 'BAD_RESPONSE' }, `${status} ${pinLocked}`);
+    }
+  }
+  await assert.rejects(getWith({ status: 'ACTIVE', pinLocked: null }), { code: 'BAD_RESPONSE' });
+});
+
+test('가입 기한이 빈 글이면 null 처럼 받고, 못 읽는 글이면 실패로 던진다', async () => {
+  assert.equal((await getWith({ status: 'PENDING', pendingExpiresAt: '' })).pendingExpiresAt, '');
+  await assert.rejects(getWith({ status: 'PENDING', pendingExpiresAt: '곧' }), { code: 'BAD_RESPONSE' });
+});

@@ -60,7 +60,8 @@ export type AdminMemberSearchResponse = {
 
 /** API-ADM-11 member. signupStep 과 pendingExpiresAt 은 가입 대기(PENDING)일 때만 있다 */
 export type AdminMember = AdminMemberSummary & {
-  pinLocked: boolean;
+  /** 이용 중(ACTIVE)이면 늘 true 나 false. 명세에 null 이야기는 없지만 PIN 이 아직 없는 회원은 null 도 받는다 */
+  pinLocked: boolean | null;
   signupStep: SignupStep | null;
   /** ISO-8601 UTC */
   pendingExpiresAt: string | null;

@@ -31,15 +31,20 @@ function isSummary(value: unknown): value is AdminMemberSummary {
   );
 }
 
-/** API-ADM-11 member. 못 읽는 기한은 「기한 지남」으로 보이므로 막는다. signupStep 은 모르는 값이면 화면이 받지 못했다고 보인다 */
+/**
+ * API-ADM-11 member.
+ * - pinLocked: 화면은 이용 중(ACTIVE)일 때만 PIN 을 보인다. PIN 이 아직 없는 회원처럼 그 밖의 상태에서는 null 도 받는다
+ * - pendingExpiresAt: 못 읽는 글은 「기한 지남」으로 보이므로 막는다. 빈 글은 null 처럼 「—」로 보인다
+ * - signupStep: 모르는 값이면 화면이 받지 못했다고 보인다
+ */
 function isMember(value: unknown): value is AdminMember {
   if (!isSummary(value)) return false;
   const v = value as Record<string, unknown>;
   return (
-    typeof v.pinLocked === 'boolean' &&
+    (typeof v.pinLocked === 'boolean' || (v.pinLocked === null && v.status !== 'ACTIVE')) &&
     isTextOrEmpty(v.signupStep) &&
     isTextOrEmpty(v.pendingExpiresAt) &&
-    !(typeof v.pendingExpiresAt === 'string' && Number.isNaN(Date.parse(v.pendingExpiresAt)))
+    !(typeof v.pendingExpiresAt === 'string' && v.pendingExpiresAt !== '' && Number.isNaN(Date.parse(v.pendingExpiresAt)))
   );
 }
 
