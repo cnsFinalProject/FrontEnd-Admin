@@ -49,7 +49,7 @@ export function mockMembers(now: number = Date.now()): MockMember[] {
     }),
     active(20301, 'stop01', '한*우', '4412', { status: 'SUSPENDED' }),
     active(20302, 'leave01', '오*진', '9035', { status: 'WITHDRAWN', primaryAccountSet: false }),
-    // 가입 대기 7일이 지나면 로그인 수단과 휴대폰을 비운다(user 서비스 V2 머리말)
+    // 가입 대기 7일이 지나면 user 서비스가 로그인 수단과 CI, 휴대폰 해시를 비운다. 가린 값이 모두 없을 때의 모양을 보려고 휴대폰도 비워 둔다
     { ...active(20303, 'expired', '윤*아', '0000', { status: 'EXPIRED', primaryAccountSet: false, loginIdMasked: null, phoneMasked: null }), loginId: null },
     // 검색은 되지만 상세에서 실패하는 회원
     active(20491, 'gone01', '강*수', '7001'),

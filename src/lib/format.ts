@@ -3,6 +3,11 @@
 /** 값이 없을 때 */
 export const EMPTY = '—';
 
+/** 서버가 가린 값을 그대로. 지워진 값은 null 로도 빈 글로도 올 수 있어 둘 다 「—」 */
+export function orEmpty(value: string | null): string {
+  return value || EMPTY;
+}
+
 const KST = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Seoul',
   year: 'numeric',

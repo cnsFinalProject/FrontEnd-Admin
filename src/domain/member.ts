@@ -4,7 +4,7 @@
 import type { AdminMember, MemberStatus, SignupStep } from '../types/index.ts';
 import type { StatusTone } from '../ui/theme.ts';
 
-/** 정지, 탈퇴, 가입 만료의 이름과 색은 피그마에 없어 둔 가안이다 */
+/** 정지, 탈퇴, 가입 만료의 이름, 색, 아래 문구는 피그마에 없어 둔 가안이다. 정지는 1차에 만들지 않는 상태다(확정 23) */
 const STATUS: Record<MemberStatus, { label: string; tone: StatusTone }> = {
   ACTIVE: { label: '이용 중', tone: 'grn' },
   PENDING: { label: '가입 대기', tone: 'blue' },
@@ -20,6 +20,7 @@ export function memberStatus(status: MemberStatus): { label: string; tone: Statu
 
 export const SIGNUP_STEPS = ['아이디', '약관', '본인인증', '주계좌', 'PIN'] as const;
 
+/** 회원 행은 본인인증 뒤에 생겨 실제로는 ACCOUNT 만 올 것으로 본다. TERMS, IDENTITY 는 nextStep 의 나머지 값이다 */
 const STEP_INDEX: Record<SignupStep, number> = { TERMS: 1, IDENTITY: 2, ACCOUNT: 3 };
 
 const STEP_SENTENCE: Record<SignupStep, string> = {

@@ -12,6 +12,7 @@ import { ErrorPanel } from '../../ui/ErrorPanel.tsx';
 import { Screen } from '../layout/Screen.tsx';
 import { MemberDetail } from './MemberDetail.tsx';
 import { MemberSearch } from './MemberSearch.tsx';
+import { backToSearch, findMember } from './memberLookup.ts';
 import './members.css';
 
 const TARGET = { object: '회원을', service: '회원 서비스' };
@@ -29,17 +30,11 @@ function Members() {
   const detail = useAuditedLookup(getMember);
 
   function find() {
-    const query = text.trim();
-    setEmptyError(query === '');
-    if (query === '') return;
-    // 찾기를 두 번 눌러 같은 조회 기록이 두 줄 남지 않게
-    if (search.isPending && search.variables === query) return;
-    search.mutate(query);
+    setEmptyError(!findMember(search, text));
   }
 
-  function backToSearch() {
-    detail.reset();
-    search.reset();
+  function goBack() {
+    backToSearch(search, detail);
     setText('');
   }
 
@@ -63,11 +58,11 @@ function Members() {
   );
 
   function renderView() {
-    if (detail.isError) return <MembersError error={detail.error} onRetry={() => detail.mutate(detail.variables)} onBack={backToSearch} />;
+    if (detail.isError) return <MembersError error={detail.error} onRetry={() => detail.mutate(detail.variables)} onBack={goBack} />;
     if (!detail.isIdle) {
-      return <MemberDetail userId={detail.variables} member={detail.data} loadedAt={detail.submittedAt} onBack={backToSearch} />;
+      return <MemberDetail userId={detail.variables} member={detail.data} loadedAt={detail.submittedAt} onBack={goBack} />;
     }
-    if (search.isError) return <MembersError error={search.error} onRetry={() => search.mutate(search.variables)} onBack={backToSearch} />;
+    if (search.isError) return <MembersError error={search.error} onRetry={() => search.mutate(search.variables)} onBack={goBack} />;
     return (
       <MemberSearch
         text={text}

@@ -2,6 +2,7 @@
 // 피그마 「1219 ADMIN」 04 회원, 04d, 05 계약, 06 거래, 06b 의 같은 검색칸(높이 52, 오른쪽 찾기 버튼).
 // 입력한 아이디나 번호가 주소에 붙지 않게 폼은 언제나 여기서 막고, 브라우저 자동 완성에도 남기지 않는다.
 import { useEffect, useId, useRef, type FormEvent } from 'react';
+import { isHeldEnter, isRepeatClick } from '../lib/repeatPress.ts';
 import './SearchBox.css';
 
 type Props = {
@@ -31,7 +32,7 @@ export function SearchBox({ label, placeholder, value, onChange, onSubmit, error
   }
 
   return (
-    <form className="search-box" role="search" onSubmit={submit} noValidate>
+    <form className="search-box" role="search" onSubmit={submit} onKeyDown={(event) => isHeldEnter(event) && event.preventDefault()} noValidate>
       <div className={`search-box__field${value ? ' has-value' : ''}${error ? ' is-error' : ''}`}>
         <svg className="search-box__icon" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <circle cx="9" cy="9" r="6.2" />
@@ -50,7 +51,7 @@ export function SearchBox({ label, placeholder, value, onChange, onSubmit, error
           autoCapitalize="none"
           spellCheck={false}
         />
-        <button type="submit" className="search-box__button">
+        <button type="submit" className="search-box__button" onClick={(event) => isRepeatClick(event) && event.preventDefault()}>
           찾기
         </button>
       </div>

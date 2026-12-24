@@ -2,7 +2,7 @@
 // 서버가 가린 값을 그대로 보인다. 원문을 보거나 고치는 버튼은 두지 않는다(F-ADM-03).
 import type { ReactNode } from 'react';
 import { finishedSteps, memberStatus, memberSummary, SIGNUP_STEPS, timeLeft } from '../../domain/member.ts';
-import { EMPTY, formatKst } from '../../lib/format.ts';
+import { EMPTY, formatKst, orEmpty } from '../../lib/format.ts';
 import type { AdminMember } from '../../types/index.ts';
 import { Hint, Panel, Skeleton } from '../../ui/Panel.tsx';
 import { StatusPill } from '../../ui/StatusPill.tsx';
@@ -43,9 +43,9 @@ export function MemberDetail({ userId, member, loadedAt, onBack }: Props) {
         <Panel title="회원 정보" foot={member ? '이 조회는 기록에 남았어요' : undefined}>
           <dl className="facts">
             <Fact label="회원번호" value={member ? String(member.userId) : null} />
-            <Fact label="아이디" value={member ? (member.loginIdMasked ?? EMPTY) : null} />
-            <Fact label="이름" value={member ? (member.nameMasked ?? EMPTY) : null} />
-            <Fact label="전화번호" value={member ? (member.phoneMasked ?? EMPTY) : null} />
+            <Fact label="아이디" value={member ? orEmpty(member.loginIdMasked) : null} />
+            <Fact label="이름" value={member ? orEmpty(member.nameMasked) : null} />
+            <Fact label="전화번호" value={member ? orEmpty(member.phoneMasked) : null} />
             <Fact label="가입 신청" value={member ? formatKst(member.createdAt) : null} />
           </dl>
           <Hint lines={['아이디, 이름, 전화번호는 늘 가려져요.', '계좌번호는 보여 주지 않아요.']} />

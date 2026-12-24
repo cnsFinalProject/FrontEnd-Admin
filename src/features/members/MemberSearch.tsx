@@ -1,7 +1,8 @@
 // 04 회원 (처음), 04d 검색 결과 없음 · 주인: 진성민
 // 결과가 1건인 화면은 피그마에 없다. 기능명세 F-ADM-03 「회원 행을 선택하면 상세」대로 04d 자리에 한 줄을 두었다.
 import { memberStatus } from '../../domain/member.ts';
-import { EMPTY } from '../../lib/format.ts';
+import { orEmpty } from '../../lib/format.ts';
+import { isRepeatClick } from '../../lib/repeatPress.ts';
 import type { AdminMemberSummary } from '../../types/index.ts';
 import { Hint, Panel, Skeleton } from '../../ui/Panel.tsx';
 import { SearchBox } from '../../ui/SearchBox.tsx';
@@ -123,8 +124,9 @@ export function MemberSearch({ text, onText, emptyError, loading, items, onFind,
 
 function MemberRow({ item, onOpen }: { item: AdminMemberSummary; onOpen: () => void }) {
   const status = memberStatus(item.status);
+  // 「찾기」를 두 번 누르면 두 번째 누름 때 이 줄이 그 자리에 와 있을 수 있다. 열지 않은 상세가 조회 기록에 남지 않게 넘긴다
   return (
-    <button type="button" className="member-row" onClick={onOpen}>
+    <button type="button" className="member-row" onClick={(event) => !isRepeatClick(event) && onOpen()}>
       <span className="member-row__top">
         <strong>
           <span className="visually-hidden">회원번호 </span>
@@ -135,13 +137,13 @@ function MemberRow({ item, onOpen }: { item: AdminMemberSummary; onOpen: () => v
       </span>
       <span className="member-row__facts">
         <span>
-          아이디 <b>{item.loginIdMasked ?? EMPTY}</b>
+          아이디 <b>{orEmpty(item.loginIdMasked)}</b>
         </span>
         <span>
-          이름 <b>{item.nameMasked ?? EMPTY}</b>
+          이름 <b>{orEmpty(item.nameMasked)}</b>
         </span>
         <span>
-          전화번호 <b>{item.phoneMasked ?? EMPTY}</b>
+          전화번호 <b>{orEmpty(item.phoneMasked)}</b>
         </span>
       </span>
     </button>
