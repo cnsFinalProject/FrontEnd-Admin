@@ -33,6 +33,43 @@ export type AdminRefreshResponse = {
   tokens: TokenPair;
 };
 
+/** 회원 상태(user 서비스 tb_mbr_m.stts_cd). 화면 이름은 domain/member.ts */
+export type MemberStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'WITHDRAWN' | 'EXPIRED';
+
+/** 가입 대기 회원이 다음에 할 단계. 값은 회원 API 의 nextStep(API-USR-02, 04, 05)과 같다고 본 가안이다 */
+export type SignupStep = 'TERMS' | 'IDENTITY' | 'ACCOUNT';
+
+/** API-ADM-03 items[]. 아이디, 이름, 휴대폰은 서버가 가린 값이고 화면은 그대로 보인다. 지워진 값은 null */
+export type AdminMemberSummary = {
+  userId: number;
+  loginIdMasked: string | null;
+  nameMasked: string | null;
+  phoneMasked: string | null;
+  status: MemberStatus;
+  identityVerified: boolean;
+  primaryAccountSet: boolean;
+  /** ISO-8601 UTC */
+  createdAt: string;
+};
+
+/** API-ADM-03 회원 조회 응답. 정확히 맞을 때만 찾으므로 0건 또는 1건 */
+export type AdminMemberSearchResponse = {
+  items: AdminMemberSummary[];
+};
+
+/** API-ADM-11 member. signupStep 과 pendingExpiresAt 은 가입 대기(PENDING)일 때만 있다 */
+export type AdminMember = AdminMemberSummary & {
+  pinLocked: boolean;
+  signupStep: SignupStep | null;
+  /** ISO-8601 UTC */
+  pendingExpiresAt: string | null;
+};
+
+/** API-ADM-11 회원 상세 조회 응답 */
+export type AdminMemberDetailResponse = {
+  member: AdminMember;
+};
+
 /**
  * 공통 데이터 정의 Error 에 HTTP 상태를 더한 것. 실패는 언제나 이 모양으로 던진다.
  * 서버 본문은 common 의 ErrorResponse(code, message, fieldErrors, details, traceId)와 같다.

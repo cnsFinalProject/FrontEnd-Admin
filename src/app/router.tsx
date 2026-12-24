@@ -1,12 +1,19 @@
 // 주소표 · 주인: 진성민
 // app/ 은 주소만 정한다. 화면은 src/features/ 에 있다(앱 FrontEnd 의 docs/structure.md 원칙 4 와 같다).
+import type { ReactElement } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
-import { MENU, HOME_PATH, LOGIN_PATH } from '../domain/menu.ts';
+import { MENU, HOME_PATH, LOGIN_PATH, type MenuKey } from '../domain/menu.ts';
 import { AdminLayout } from '../features/layout/AdminLayout.tsx';
 import { ADM01Login } from '../features/login/ADM01Login.tsx';
+import { ADM04Members } from '../features/members/ADM04Members.tsx';
 import { ScreenPlaceholder } from '../features/placeholder/ScreenPlaceholder.tsx';
 import { RequireLogin } from './RequireLogin.tsx';
 import { NotFound, RouteError } from './RouteError.tsx';
+
+/** 만든 화면. 여기 없는 메뉴는 자리 화면을 보인다 */
+const SCREENS: Partial<Record<MenuKey, ReactElement>> = {
+  members: <ADM04Members />,
+};
 
 export const router = createBrowserRouter([
   { path: LOGIN_PATH, element: <ADM01Login />, errorElement: <RouteError /> },
@@ -20,7 +27,7 @@ export const router = createBrowserRouter([
     errorElement: <RouteError />,
     children: [
       { index: true, element: <Navigate to={HOME_PATH} replace /> },
-      ...MENU.map((item) => ({ path: item.path.slice(1), element: <ScreenPlaceholder item={item} /> })),
+      ...MENU.map((item) => ({ path: item.path.slice(1), element: SCREENS[item.key] ?? <ScreenPlaceholder item={item} /> })),
       { path: '*', element: <NotFound /> },
     ],
   },
