@@ -24,7 +24,7 @@ export function tokens(n: number, now = Date.now()): TokenPair {
   };
 }
 
-export type Call = { url: string; method: string; headers: Record<string, string>; body: unknown };
+export type Call = { url: string; method: string; headers: Record<string, string>; body: unknown; cache?: RequestCache };
 
 export function json(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), { status });
@@ -40,6 +40,7 @@ export function fakeFetch(handler: (call: Call) => Response | Promise<Response>)
       method: init.method ?? 'GET',
       headers: { ...(init.headers as Record<string, string>) },
       body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+      cache: init.cache,
     };
     calls.push(call);
     return handler(call);

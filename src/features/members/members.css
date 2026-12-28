@@ -1,0 +1,442 @@
+/* 04 회원(2277:5897), 04b(2277:6112), 04c(2277:6363), 04d(2277:6614) 1440 x 900 실측.
+   본문은 164 에서 시작하고 판 높이는 702. 왼쪽 판 704 / 420, 사이 28. 좁은 화면(1200)에서는 비율로 줄어든다 */
+.members {
+  margin-top: 24px;
+  display: grid;
+  gap: 28px;
+}
+
+.members > .panel {
+  min-height: 702px;
+}
+
+.members--search {
+  grid-template-columns: minmax(0, 704fr) minmax(0, 520fr);
+}
+
+.members--detail {
+  grid-template-columns: minmax(0, 420fr) minmax(0, 804fr);
+}
+
+.members--error .error-panel {
+  min-height: 702px;
+}
+
+/* 04, 04d 왼쪽 */
+.members__find {
+  position: relative;
+  padding: 44px 48px 26px;
+}
+
+.members__ask {
+  margin: 3px 0 29px;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 50px;
+}
+
+.members__find .hint {
+  margin-top: 24px;
+}
+
+.members__otter {
+  position: absolute;
+  right: 50px;
+  bottom: 24px;
+}
+
+.members__none {
+  margin-top: 32px;
+}
+
+.members__none h2 {
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: -2.4px;
+  line-height: 56px;
+}
+
+.members__none p {
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 27px;
+  letter-spacing: -0.8px;
+  color: var(--color-muted);
+}
+
+.members__result {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+}
+
+/* 결과 한 줄(피그마에 없는 화면) */
+.member-row {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px;
+  border: 1.33px solid var(--color-line);
+  border-radius: var(--radius-plate);
+  background: var(--color-surface);
+  text-align: left;
+  color: var(--color-ink);
+}
+
+.member-row.is-loading {
+  margin-top: 24px;
+}
+
+button.member-row:hover {
+  border-color: var(--color-olive);
+  background: var(--status-grn-soft);
+}
+
+.member-row__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.member-row__top strong {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+}
+
+.member-row__go {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  color: var(--color-olive);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.member-row__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.4px;
+  color: var(--color-muted);
+}
+
+.member-row__facts b {
+  margin-left: 4px;
+  font-weight: 800;
+  color: var(--color-ink);
+}
+
+/* 오른쪽 안내: 줄 82 높이, 값은 140 부터 */
+.guide {
+  margin: 16px 0 0;
+}
+
+.guide div {
+  display: flex;
+  align-items: center;
+  min-height: 82px;
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.guide dt {
+  flex: none;
+  width: 140px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.guide dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.guide dd strong,
+.guide dd span {
+  display: block;
+}
+
+.guide dd strong {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 24px;
+  letter-spacing: -0.7px;
+}
+
+.guide dd span {
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: -0.6px;
+  color: var(--color-caption);
+}
+
+/* 04b 회원 정보: 줄 54 높이, 값은 110 부터 */
+.facts {
+  margin: 16px 0 23px;
+}
+
+.facts div {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.facts dt {
+  flex: none;
+  width: 110px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+  color: var(--color-muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.members--detail .hint {
+  padding: 16px;
+  line-height: 21px;
+}
+
+.members__right {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.members__right .panel {
+  flex: 1;
+  padding: 22px 30px 26px;
+}
+
+/* 04b 값 판 260 x 146 r22, 사이 12 */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.tile {
+  height: 146px;
+  padding: 17px 20px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-tile);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-tile);
+}
+
+.tile__label {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 21px;
+  letter-spacing: -0.7px;
+  color: var(--color-muted);
+}
+
+.tile__value {
+  height: 48px;
+  margin-top: -3px;
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 48px;
+  letter-spacing: -2.2px;
+  white-space: nowrap;
+}
+
+.tile__big {
+  font-size: 56px;
+  letter-spacing: -1px;
+}
+
+.tile__unit {
+  font-size: 24px;
+  letter-spacing: -1px;
+}
+
+.tile__note {
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: -0.7px;
+  color: var(--color-caption);
+  word-break: keep-all;
+}
+
+/* 1200 폭에서도 설명이 한 줄에 들어가게 */
+@media (max-width: 1300px) {
+  .tile {
+    padding-inline: 13px;
+  }
+}
+
+.tile.is-dark {
+  border-color: var(--color-action);
+  background: var(--color-action);
+  box-shadow: var(--shadow-tile-dark);
+}
+
+.tile.is-dark .tile__value {
+  color: var(--color-surface);
+}
+
+.tile.is-dark .tile__label,
+.tile.is-dark .tile__note {
+  color: var(--color-on-dark);
+}
+
+.tile.is-grn {
+  border-color: var(--status-grn-line);
+  background: var(--status-grn-soft);
+}
+
+.tile.is-grn .tile__value {
+  color: var(--status-grn-fg);
+}
+
+.tile.is-yel {
+  border-color: var(--status-yel-solid);
+  background: var(--status-yel-soft);
+}
+
+.tile.is-yel .tile__value {
+  color: var(--status-yel-deep);
+}
+
+.tile.is-red {
+  border-color: var(--status-red-solid);
+  background: var(--status-red-bg);
+}
+
+.tile.is-red .tile__value {
+  color: var(--status-red-solid);
+}
+
+.tile.is-red .tile__label,
+.tile.is-red .tile__note {
+  color: var(--status-red-deep);
+}
+
+.tile.is-blue {
+  border-color: var(--status-blue-line);
+  background: var(--status-blue-bg);
+}
+
+.tile.is-blue .tile__value,
+.tile.is-blue .tile__label {
+  color: var(--status-blue-fg);
+}
+
+.tile.is-gry {
+  border-color: var(--status-gry-line);
+  background: var(--status-gry-bg);
+}
+
+.tile.is-gry .tile__value {
+  color: var(--status-gry-fg);
+}
+
+/* 04b 가입 단계: 막대 16 높이, 줄 76 간격, 동그라미 34 */
+.steps__bars {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8.5px;
+}
+
+.steps__bars span {
+  height: 16px;
+  border-radius: 6px;
+  background: var(--color-skeleton);
+}
+
+.steps__bars .is-done {
+  background: var(--color-olive);
+}
+
+.steps__list {
+  list-style: none;
+  margin: 11px 0 0;
+  padding: 0;
+}
+
+.steps__list li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 76px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.steps__list li + li {
+  border-top: 1px solid var(--color-line-divider);
+}
+
+.steps__no {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+.steps__state {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.is-todo,
+.is-loading {
+  color: var(--color-caption);
+}
+
+.is-done .steps__no {
+  border-color: var(--color-olive);
+  background: var(--color-olive);
+  color: var(--color-surface);
+}
+
+.is-done .steps__state {
+  color: var(--status-grn-fg);
+}
+
+.steps__list .is-here {
+  color: var(--status-yel-fg);
+}
+
+.is-here .steps__no {
+  border-color: var(--status-yel-solid);
+}
+
+.steps__unknown {
+  margin-top: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-muted);
+}

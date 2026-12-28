@@ -41,10 +41,15 @@ export const colors = {
   // 올리브(주 색)
   /** 주 버튼, 고른 표시 */
   action: '#4E5738',
+  /** 숫자 강조, 끝난 단계, 테두리 버튼 */
+  olive: '#5A6640',
   /** 주 버튼 두께 */
   actionShade: '#353C24',
   /** 판 아래 두께 */
   plateShade: '#C4C8AF',
+
+  /** 불러오는 중 막대, 아직인 단계 막대 */
+  skeleton: '#E3E6D6',
 
   // 선
   /** 입력칸, 이름 상자 테두리 */
@@ -89,6 +94,8 @@ export const radius = {
   control: 14,
   /** 판(07 카드) */
   plate: 20,
+  /** 값 하나를 크게 보이는 작은 판(02, 04b) */
+  tile: 22,
   /** 로그인 판 */
   card: 24,
   /** 알약 */
@@ -100,6 +107,8 @@ export const shadow = {
   plate: `0 4px 0 ${colors.plateShade}, 0 14px 30px rgba(78, 87, 56, 0.10)`,
   card: `inset 0 2px 0 ${colors.surface}, 0 5px 0 ${colors.plateShade}, 0 14px 30px rgba(78, 87, 56, 0.13)`,
   button: `0 4px 0 ${colors.actionShade}`,
+  tile: `0 4px 0 ${colors.plateShade}, 0 10px 20px rgba(78, 87, 56, 0.10)`,
+  tileDark: `inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 5px 0 ${colors.actionShade}, 0 10px 20px rgba(78, 87, 56, 0.13)`,
 } as const;
 
 /** 크기(피그마 1440 x 900 기준) */

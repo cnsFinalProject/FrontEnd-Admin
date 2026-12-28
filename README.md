@@ -2,7 +2,7 @@
 
 바로바로 운영자가 회원, 계약, 거래 현황과 처리 이상 건, 서비스 상태를 조회하는 관리자 웹이다. 관리자 API는 Gateway를 통해 `admin-service`가 제공한다. 웹은 **React 19 + TypeScript + Vite**로 만든다(ADMIN 기획 확정 7, 2026-12-18). 빌드하면 정적 파일(`dist/`)만 나와 비공개 S3 + CloudFront에 올린다.
 
-지금은 **관리자 웹 기반(WBS 4.7.1)** 단계다. 로그인 화면 모양, 왼쪽 메뉴 6개와 위쪽 이름과 역할 표시, 화면 자리, 관리자 토큰 처리(sessionStorage, 401 자동 갱신)가 있고, 화면마다 내용은 4.7.2~4.7.9에서 채운다. 관리자 로그인 API(3.8.1)가 생기기 전이라 기본은 목업으로 돈다.
+**관리자 웹 기반(WBS 4.7.1)** 위에 **회원 조회(4.7.4)** 화면이 있다. 기반은 로그인 화면 모양, 왼쪽 메뉴 6개와 위쪽 이름과 역할 표시, 화면 자리, 관리자 토큰 처리(sessionStorage, 401 자동 갱신)이고, 나머지 화면의 내용은 각 WBS(4.7.2~4.7.9)에서 채운다. 관리자 로그인 API(3.8.1)가 생기기 전이라 기본은 목업으로 돈다.
 
 ## 처음 실행
 
@@ -23,6 +23,19 @@ npm run dev
 | `admin01` | 김운영 | ADMIN |
 | `risk01` | 이관리 | RISK_MANAGER |
 | `viewer01` | 박조회 | VIEWER |
+
+회원 화면(`/members`)의 목업 회원은 모두 지어낸 값이다. 검색칸에 아래 값을 넣으면 상태마다 화면을 볼 수 있다.
+
+| 검색어 | 화면 |
+| --- | --- |
+| `20412` 또는 `doyunpark01` | 이용 중, PIN 잠김(04b) |
+| `harin22` | 이용 중 |
+| `seoyoon12`, `minho77` | 가입 대기 5일 남음(04c), 3시간 남음 |
+| `stop01`, `leave01`, `20303` | 정지, 탈퇴, 가입 만료 |
+| `2041` | 검색 결과 0건(04d) |
+| `slow01` | 3초 뒤에 답함(불러오는 중) |
+| `down01`, `audit01`, `forbid01`, `offline01`, `expire01` | 회원 서비스 무응답(07), 조회 기록 저장 실패(07b), 권한 없음, 연결 실패, 로그인 시간이 끝남(01c) |
+| `gone01`, `down02`, `audit02` | 검색은 되고 상세에서 없는 회원, 무응답, 기록 저장 실패 |
 
 ## 스크립트
 
@@ -74,16 +87,21 @@ src/
   main.tsx                      시작: 글꼴, 디자인 토큰, 조회 캐시, 주소표
   app/                          주소표(router.tsx), 로그인 확인(RequireLogin), 화면 오류
   features/login/               01 로그인(ADM01Login), 계정 권한 표
-  features/layout/              왼쪽 메뉴와 위쪽 이름과 역할, 로그아웃
+  features/layout/              왼쪽 메뉴(AdminLayout), 화면마다 쓰는 위쪽 제목과 이름, 역할, 로그아웃(Screen)
+  features/members/             04 회원 조회(ADM04Members)
   features/placeholder/         화면 자리(4.7.3~4.7.9에서 바꿈)
   api/client.ts                 fetch 래퍼, 401 자동 갱신
   api/auth.ts                   로그인, 로그아웃(API-ADM-01, 10)
+  api/members.ts                회원 조회, 상세(API-ADM-03, 11)
   api/config.ts                 VITE_ 환경 값
   api/mock/                     목업 틀(mockCall)과 fixtures
   lib/session.ts                토큰 저장(sessionStorage는 이 파일만 다룸)
+  lib/auditedLookup.ts          조회 기록이 남는 조회(회원, 계약, 거래)를 부르는 훅
+  domain/lookupError.ts         조회 실패 안내(07, 07b, 권한 없음)
   domain/menu.ts                메뉴 6개, 화면 번호, WBS, 피그마 노드
   ui/theme.ts                   디자인 토큰(피그마 「1219 ADMIN」 실측), CSS 변수로 넣음
   ui/ErrorPanel.tsx             07 불러오지 못함 판
+  ui/Panel.tsx, SearchBox.tsx, StatusPill.tsx  판, 검색칸, 상태 알약
   testing/                      테스트 도우미(테스트에서만 불러옴)
   assets/                       로고, 수달 그림(피그마 1219 ADMIN과 같은 그림)
 ```

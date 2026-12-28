@@ -1,0 +1,64 @@
+/* 04(2277:5897) 실측: 판 r20, 안쪽 26, 제목 21 Black, 아래 띠 48 높이 r14 */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 26px 26px;
+  border-radius: var(--radius-plate);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-plate);
+}
+
+.panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.panel__title {
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -1px;
+  line-height: 32px;
+}
+
+.panel__side {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  color: var(--color-muted);
+}
+
+.panel__foot {
+  margin-top: auto;
+  padding: 14px 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-action);
+  color: var(--color-surface);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.7px;
+}
+
+.hint {
+  display: flex;
+  flex-direction: column;
+  padding: 16px 18px;
+  border-radius: var(--radius-control);
+  background: var(--color-chip);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 23px;
+  letter-spacing: -0.7px;
+  word-break: keep-all;
+  color: var(--color-muted);
+}
+
+.skeleton {
+  display: block;
+  max-width: 100%;
+  border-radius: 8px;
+  background: var(--color-skeleton);
+}
