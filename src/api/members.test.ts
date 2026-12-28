@@ -3,6 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { startSession } from '../lib/session.ts';
 import { fakeFetch, json, memoryStorage, tokens, type Call } from '../testing/fakes.ts';
 import { getMember, searchMembers } from './members.ts';
+import { mockMembers } from './mock/fixtures/members.ts';
 
 const summary = {
   userId: 7, loginIdMasked: 'abc****', nameMasked: '박*윤', phoneMasked: '010-****-0000', status: 'ACTIVE',
@@ -93,11 +94,33 @@ test('빠지거나 타입이 다르면 화면의 뜻이 바뀌는 값은 실패�
   }
 });
 
+test('명세의 필드가 하나라도 빠지면 검색과 상세 모두 실패로 던진다', async () => {
+  const pending = { ...detail, status: 'PENDING', signupStep: 'ACCOUNT', pendingExpiresAt: '2026-12-31T00:00:00Z' };
+  for (const full of [detail, pending]) {
+    for (const key of Object.keys(full)) {
+      await assert.rejects(getWith({ ...full, [key]: undefined }), { code: 'BAD_RESPONSE' }, `상세 ${full.status} ${key}`);
+    }
+  }
+  for (const key of Object.keys(summary)) {
+    answer(() => json(200, { items: [{ ...summary, [key]: undefined }] }));
+    await assert.rejects(searchMembers('abc'), { code: 'BAD_RESPONSE' }, `검색 ${key}`);
+    restore();
+  }
+});
+
+test('목업 회원은 모두 응답 검사를 통과한다', async () => {
+  for (const { member } of mockMembers()) {
+    answer(() => json(200, { member, items: [member] }));
+    assert.deepEqual(await getMember(member.userId), member);
+    assert.deepEqual(await searchMembers(String(member.userId)), [member]);
+    restore();
+  }
+});
+
 test('비어 올 수 있는 값과 모르는 상태, 모르는 단계는 실패가 아니라 받은 그대로 돌려준다', async () => {
   const blank = { loginIdMasked: null, nameMasked: '', phoneMasked: null, createdAt: null };
   assert.deepEqual(await getWith({ ...blank, status: 'EXPIRED' }), { ...detail, ...blank, status: 'EXPIRED' });
   assert.equal((await getWith({ status: 'NEW_ONE' })).status, 'NEW_ONE');
-  assert.equal((await getWith({ phoneMasked: undefined })).userId, 7);
   const pending = { status: 'PENDING', signupStep: 'WHAT', pendingExpiresAt: '2026-12-31T00:00:00Z' };
   assert.deepEqual(await getWith(pending), { ...detail, ...pending });
   assert.equal((await getWith({ status: 'PENDING' })).signupStep, null);

@@ -5,7 +5,7 @@
 기준(2026-12-22):
 
 - 화면: 피그마 [「1219 ADMIN」](https://www.figma.com/design/SeKpXnfrEZpwOXxSc1CVlh/NOD?node-id=2276-2) 12.22 반영본(로그인 다3, 아래 바, 상태 색 「세게」)
-- API: [API 명세서 초안](https://docs.google.com/spreadsheets/d/1nfnk0jAO105-nyPKWJTR9U83tyCmRBeI0baBh3F-f0k) v0.6.54의 API-ADM-01~13. 회원 조회(API-ADM-03, 11)는 v0.6.59로 다시 확인
+- API: [API 명세서 초안](https://docs.google.com/spreadsheets/d/1nfnk0jAO105-nyPKWJTR9U83tyCmRBeI0baBh3F-f0k) v0.6.54의 API-ADM-01~13. 회원 조회(API-ADM-03, 11)는 v0.6.67로 다시 확인
 - 기능: [기능 명세서](https://docs.google.com/spreadsheets/d/1Iv_qiN0oBH742KfTn1FpVtNh4m21GY58bjHdlq_DN3M) v0.31의 F-ADM-01~08(회원 조회 F-ADM-03, 07은 v0.34로 다시 확인), 요구사항 명세서 탭 v4.9의 ADM-01~08
 - 일정과 담당: 바로바로_WBS 4.7.1~4.7.9(관리자 웹), 3.8.1~3.8.6(admin-service). 관리자 웹과 admin-service는 진성민이 맡는다.
 
