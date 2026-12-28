@@ -1,0 +1,319 @@
+/* 06(2277:5234), 06b(2277:5445), 06c(2277:5670) 1440 x 900 실측.
+   처음 화면은 04 회원과 같은 틀(704, 520, 사이 28, 판 높이 702)이고, 결과는 왼쪽 824, 오른쪽 400 */
+.transfers {
+  margin-top: 24px;
+  display: grid;
+  gap: 28px;
+}
+
+.transfers--search {
+  grid-template-columns: minmax(0, 704fr) minmax(0, 520fr);
+}
+
+.transfers--search > .panel,
+.transfers--error .error-panel {
+  min-height: 702px;
+}
+
+.transfers--detail {
+  grid-template-columns: minmax(0, 824fr) minmax(0, 400fr);
+}
+
+.transfers__find {
+  position: relative;
+  padding: 44px 48px 26px;
+}
+
+.transfers__ask {
+  margin: 3px 0 29px;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 50px;
+}
+
+.transfers__find .hint {
+  margin-top: 24px;
+}
+
+.transfers__otter {
+  position: absolute;
+  right: 50px;
+  bottom: 24px;
+}
+
+.transfers__loading {
+  margin-top: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.transfers__none {
+  margin-top: 32px;
+}
+
+.transfers__none h2 {
+  font-size: 40px;
+  font-weight: 900;
+  letter-spacing: -2.4px;
+  line-height: 56px;
+}
+
+.transfers__none p {
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 27px;
+  letter-spacing: -0.8px;
+  color: var(--color-muted);
+}
+
+.meanings {
+  margin: 16px 0 0;
+}
+
+.meanings div {
+  display: flex;
+  align-items: center;
+  min-height: 82px;
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.meanings dt {
+  flex: none;
+  width: 140px;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.meanings dd {
+  margin: 0;
+}
+
+.meanings strong,
+.meanings span {
+  display: block;
+}
+
+.meanings strong {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 24px;
+  letter-spacing: -0.7px;
+}
+
+.meanings span {
+  margin-top: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: -0.6px;
+  color: var(--color-caption);
+}
+
+/* 제목 옆 알약은 연한 면이지만 크기는 34 */
+.transfer-badge .status-pill {
+  height: 34px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+
+.transfers__column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* 상태 판 162 높이, 왼쪽 띠 6 */
+.transfer-state {
+  position: relative;
+  height: 162px;
+  padding: 19px 26px 0;
+  border: 2px solid;
+  border-radius: var(--radius-tile);
+  box-shadow: var(--shadow-tile);
+}
+
+.transfer-state::before {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: 13px;
+  bottom: 13px;
+  width: 6px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.transfer-state__label {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 24px;
+  letter-spacing: -0.7px;
+}
+
+.transfer-state h2 {
+  margin-top: 1px;
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 44px;
+  letter-spacing: -1.6px;
+}
+
+.transfer-state__line {
+  margin-top: 16px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: -0.7px;
+  color: var(--color-muted);
+}
+
+.transfer-state.is-blue {
+  border-color: var(--status-blue-line);
+  background: var(--status-blue-bg);
+  color: var(--status-blue-solid);
+}
+
+.transfer-state.is-blue h2 {
+  color: var(--status-blue-deep);
+}
+
+.transfer-state.is-red {
+  border-color: var(--status-red-solid);
+  background: var(--status-red-bg);
+  color: var(--status-red-solid);
+}
+
+.transfer-state.is-red h2 {
+  color: var(--status-red-deep);
+}
+
+.transfer-state.is-grn {
+  border-color: var(--status-grn-line);
+  background: var(--status-grn-bg);
+  color: var(--status-grn-solid);
+}
+
+.transfer-state.is-grn h2 {
+  color: var(--status-grn-deep);
+}
+
+.transfer-state.is-gry {
+  border-color: var(--status-gry-line);
+  background: var(--status-gry-bg);
+  color: var(--status-gry-solid);
+}
+
+.transfer-state.is-gry h2 {
+  color: var(--status-gry-deep);
+}
+
+.transfers__facts {
+  min-height: 520px;
+  padding: 20px 28px;
+}
+
+.transfer-facts {
+  margin: 18px 0 0;
+}
+
+.transfer-facts div {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.transfer-facts div:not(:last-child) {
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.transfer-facts dt {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+  color: var(--color-muted);
+}
+
+.transfer-facts dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.transfer-facts__failure {
+  color: var(--status-red-solid);
+}
+
+.transfer-amount {
+  min-height: 262px;
+  padding: 22px 24px;
+}
+
+.transfer-amount h2 {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: -0.7px;
+  color: var(--color-muted);
+}
+
+.transfer-amount__big {
+  height: 113px;
+  border-bottom: 1px solid var(--color-line-divider);
+  font-size: 72px;
+  font-weight: 900;
+  line-height: 86px;
+  letter-spacing: -3px;
+  white-space: nowrap;
+}
+
+.transfer-amount__big.is-blue {
+  color: var(--status-blue-deep);
+}
+
+/* 12만 3,456원처럼 긴 금액이 1200 폭에서도 판 안에 들어가게 */
+.transfer-amount__big.is-long {
+  font-size: 42px;
+  letter-spacing: -1.6px;
+}
+
+.transfer-amount__big span {
+  font-size: 30px;
+  letter-spacing: -1px;
+  color: var(--color-ink);
+}
+
+.transfer-amount__note {
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 21px;
+  letter-spacing: -0.6px;
+  color: var(--color-muted);
+}
+
+.transfers__another {
+  flex: 1;
+  min-height: 420px;
+  padding: 20px 24px 24px;
+}
+
+.transfers__another .search-box {
+  margin-top: 18px;
+}
+
+.transfers__exact {
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 21px;
+  letter-spacing: -0.6px;
+  color: var(--color-muted);
+}

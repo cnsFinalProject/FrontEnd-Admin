@@ -45,6 +45,8 @@ export const colors = {
   olive: '#5A6640',
   /** 주 버튼 두께 */
   actionShade: '#353C24',
+  /** 어두운 판 위 작은 칸(05b 갚은 돈, 남은 돈) */
+  actionRaised: '#5F6945',
   /** 판 아래 두께 */
   plateShade: '#C4C8AF',
 
