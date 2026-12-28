@@ -3,7 +3,7 @@
 // 부를 때마다 서버에 조회 기록이 한 줄 남는다(「더 보기」도 한 줄). 화면은 lib/auditedLookup.ts 로 부른다.
 // 문서번호와 계약 번호는 여기서 요청을 만들 때만 쓰고 브라우저 주소에 넣거나 콘솔에 적지 않는다.
 
-import { isDay } from '../lib/day.ts';
+import { isDay, isUtcTime } from '../lib/day.ts';
 import type {
   AdminContract, AdminContractDetailResponse, AdminContractListResponse, AdminContractSummary, AdminInstallment, AdminRepayment, ContractFilter,
 } from '../types/lookups.ts';
@@ -16,7 +16,6 @@ type Fields = Record<string, unknown>;
 const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 const isCount = (value: unknown) => Number.isSafeInteger(value) && (value as number) >= 0;
-const isTime = (value: unknown) => isText(value) && !Number.isNaN(Date.parse(value));
 const orNull = (check: (value: unknown) => boolean) => (value: unknown) => value === null || check(value);
 
 /**
@@ -31,8 +30,8 @@ function isSummary(value: unknown): value is AdminContractSummary {
     isText(value.status) &&
     isCount(value.version) &&
     orNull(isCount)(value.amount) &&
-    isTime(value.createdAt) &&
-    [value.concludedAt, value.endedAt].every(orNull(isTime))
+    isUtcTime(value.createdAt) &&
+    [value.concludedAt, value.endedAt].every(orNull(isUtcTime))
   );
 }
 
@@ -46,7 +45,7 @@ function isContract(value: unknown): value is AdminContract {
     orNull(isText)(v.connectMethod) &&
     isParty(v.lender) &&
     isParty(v.borrower) &&
-    orNull(isTime)(v.disbursingAt) &&
+    orNull(isUtcTime)(v.disbursingAt) &&
     typeof v.openCancelRequest === 'boolean' &&
     typeof v.openChangeRequest === 'boolean'
   );
@@ -58,7 +57,7 @@ function isInstallment(value: unknown): value is AdminInstallment {
     isText(value.label) &&
     isDay(value.dueDate) &&
     isCount(value.amount) &&
-    orNull(isTime)(value.paidAt) &&
+    orNull(isUtcTime)(value.paidAt) &&
     isText(value.status) &&
     orNull(isText)(value.requestNo)
   );
@@ -68,11 +67,22 @@ function isRepayment(value: unknown): value is AdminRepayment {
   return (
     isObject(value) &&
     [value.principal, value.paid, value.remaining].every(orNull(isCount)) &&
-    orNull(isTime)(value.disbursedAt) &&
+    orNull(isUtcTime)(value.disbursedAt) &&
     orNull(isText)(value.disburseRequestNo) &&
     Array.isArray(value.installments) &&
     value.installments.every(isInstallment)
   );
+}
+
+/**
+ * 문서번호로 찾은 줄이 그 계약인지. 응답의 번호는 늘 처음 번호라, L-20261008-0009-2 로 찾으면 L-20261008-0009 가 온다.
+ * 명세에 문서번호의 대소문자 규칙이 없다. 서버가 가리지 않고 찾아 주면 같은 계약이므로 여기서 막지 않는다
+ */
+function isWanted(contractNo: string | null, wanted: string): boolean {
+  const sent = wanted.toUpperCase();
+  const first = /^([^-]+-[^-]+-[^-]+)-\d+$/.exec(sent)?.[1];
+  const got = contractNo?.toUpperCase();
+  return got !== undefined && (got === sent || got === first);
 }
 
 /** 200 이지만 약속한 모양이 아니면 빈 화면이나 0건이 아니라 「불러오지 못했어요」로 보낸다 */
@@ -91,7 +101,7 @@ export type ContractPage = {
   shown: AdminContractSummary[];
 };
 
-/** API-ADM-04. 앞에서 받은 줄까지 이어서 돌려준다 */
+/** API-ADM-04. 앞에서 받은 줄까지 이어서 돌려준다. 문서번호로 찾았는데 다른 계약이 오면 보여 주지 않는다 */
 export async function listContracts({ filter, cursor, shown }: ContractPage): Promise<AdminContractListResponse> {
   const query = { ...filter, cursor: cursor ?? undefined, size: PAGE_SIZE };
   const result = USE_MOCK
@@ -102,6 +112,8 @@ export async function listContracts({ filter, cursor, shown }: ContractPage): Pr
   if (!Array.isArray(result?.items) || !result.items.every(isSummary) || !isCount(result.totalCount) || !orNull(isText)(result.nextCursor)) {
     throw badResponse();
   }
+  const wanted = filter.contractNo;
+  if (wanted && !result.items.every((item) => isWanted(item.contractNo, wanted))) throw badResponse();
   // 쪽을 넘기는 사이 계약이 늘면 같은 계약이 다시 올 수 있다
   const seen = new Set(shown.map((item) => item.contractId));
   return { ...result, items: [...shown, ...result.items.filter((item) => !seen.has(item.contractId))] };

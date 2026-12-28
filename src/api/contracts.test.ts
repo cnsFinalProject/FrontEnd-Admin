@@ -38,7 +38,7 @@ beforeEach(() => {
 afterEach(() => restore());
 
 test('API-ADM-04: 고른 조건만 보내고 한 번에 20건을 받는다', async () => {
-  const calls = answer(() => json(200, list));
+  const calls = answer(({ url }) => json(200, url.includes('contractNo') ? { ...list, items: [], totalCount: 0 } : list));
   assert.deepEqual(await first({ status: 'REPAYING', from: '2026-10-01', to: '2026-10-31' }), list);
   await first({ contractNo: 'L-1&2' });
   await first();
@@ -87,6 +87,42 @@ test('목록: 필드가 하나라도 빠지거나 모양이 다르면 0건이나
     answer(() => json(200, body));
     await assert.rejects(first(), bad, JSON.stringify(body));
   }
+});
+
+test('시각: 달력에 없는 날, 시간대 없는 값, 시각이 아닌 글은 목록과 상세의 모든 시각에서 실패로 던진다', async () => {
+  for (const at of ['2026-02-30T10:00:00Z', '2026-10-19T01:02:00', '1', '2026-10-19T10:02:00+09:00']) {
+    for (const field of ['createdAt', 'concludedAt', 'endedAt']) {
+      answer(() => json(200, { ...list, items: [{ ...item, [field]: at }] }));
+      await assert.rejects(first(), bad, `목록 ${field} ${at}`);
+    }
+    const bodies = [
+      ...['createdAt', 'concludedAt', 'endedAt', 'disbursingAt'].map((field) => ({ ...detail, contract: { ...contract, [field]: at } })),
+      { ...detail, repayment: { ...repayment, disbursedAt: at } },
+      { ...detail, repayment: { ...repayment, installments: [{ ...installment, paidAt: at }] } },
+    ];
+    for (const body of bodies) {
+      answer(() => json(200, body));
+      await assert.rejects(getContract(7), bad, JSON.stringify(body));
+    }
+  }
+});
+
+test('문서번호로 찾으면 그 계약만 받는다. 차례가 붙은 번호로 찾으면 처음 번호가 온다', async () => {
+  const find = (contractNo: string, answered: string | null) => {
+    answer(() => json(200, { ...list, items: [{ ...item, contractNo: answered }] }));
+    return first({ contractNo });
+  };
+  for (const wanted of ['L-20261008-0009', 'L-20261008-0009-2', 'L-20261008-0009-12', 'l-20261008-0009-2']) {
+    assert.equal((await find(wanted, 'L-20261008-0009')).items.length, 1, wanted);
+  }
+  for (const [wanted, answered] of [
+    ['L-20261019-0007', 'L-OTHER'], ['L-20261019-0007', null], ['L-20261019-0007', 'L-20261019'], ['L-20261019-0007', 'L-20261019-00071'], ['L-20261008-0009-2', 'L-20261008-0010'],
+  ] as const) {
+    await assert.rejects(find(wanted, answered), bad, `${wanted} ${answered}`);
+  }
+  // 조건으로 찾을 때는 번호가 아직 없는 계약도 온다
+  answer(() => json(200, { ...list, items: [{ ...item, contractNo: null }] }));
+  assert.equal((await first({ status: 'NEGOTIATING' })).items.length, 1);
 });
 
 test('상세: 다른 계약이거나 필드가 하나라도 빠지면 실패로 던진다', async () => {
