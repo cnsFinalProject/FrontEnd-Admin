@@ -1,6 +1,6 @@
 // 이상 건 오른쪽 판: 지연과 실패 건수, 종류별 설명 · 주인: 진성민
 // 어떤 때 목록에 들어오는지는 F-ADM-06, 확정 42 를 따른다.
-import { ISSUE_KINDS } from '../../domain/issue.ts';
+import { ISSUE_KINDS, isGroupUncollected, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
 import { countOfGroup, type IssueListView } from '../../domain/issueList.ts';
 import type { IssueKind } from '../../types/operations.ts';
 import { Skeleton } from '../../ui/Panel.tsx';
@@ -17,14 +17,14 @@ export function IssueGuide({ view }: { view: IssueListView | undefined }) {
     <aside className="issue-guide" aria-labelledby="issue-guide-title">
       <h2 id="issue-guide-title">건수</h2>
       <dl className="issue-guide__counts">
-        <Count label="지연" tone="blue" value={view && countOfGroup(view, 'delayed')} />
-        <Count label="실패" tone="red" value={view && countOfGroup(view, 'failed')} />
+        <Count label="지연" tone="blue" group="delayed" view={view} />
+        <Count label="실패" tone="red" group="failed" view={view} />
       </dl>
       <ul className="issue-guide__list">
         {GUIDES.map(({ kind, when, text }) => (
           <li key={kind} className={`is-${ISSUE_KINDS[kind].tone}`}>
             <strong>{ISSUE_KINDS[kind].label}</strong>
-            <em>{when}</em>
+            <em>{view?.uncollected.includes(kind) ? NOT_COLLECTED_TEXT : when}</em>
             <p>{text}</p>
           </li>
         ))}
@@ -39,7 +39,8 @@ export function IssueGuide({ view }: { view: IssueListView | undefined }) {
   );
 }
 
-function Count({ label, tone, value }: { label: string; tone: 'blue' | 'red'; value: number | null | undefined }) {
+function Count({ label, tone, group, view }: { label: string; tone: 'blue' | 'red'; group: 'delayed' | 'failed'; view: IssueListView | undefined }) {
+  const value = view && countOfGroup(view, group);
   return (
     <div className={`is-${tone}`}>
       <dt>{label}</dt>
@@ -47,6 +48,8 @@ function Count({ label, tone, value }: { label: string; tone: 'blue' | 'red'; va
         <dd>
           <Skeleton width={40} height={22} />
         </dd>
+      ) : value === 0 && view && isGroupUncollected(view.uncollected, group) ? (
+        <dd className="is-uncollected">{NOT_COLLECTED_TEXT}</dd>
       ) : (
         <dd className={value === null ? 'is-missing' : undefined}>{value === null ? '못 불러옴' : value.toLocaleString('ko-KR')}</dd>
       )}

@@ -35,9 +35,9 @@ export function monthName(iso: string): string {
   return p ? `${Number(p.month)}월` : EMPTY;
 }
 
-/** 기준 시각과 같은 날이면 「11:20부터」, 아니면 「12.18 12:32부터」 */
-export function sinceText(since: string, asOf: string): string {
-  const s = parts(since);
+/** 기준 시각과 같은 날이면 「11:20부터」, 아니면 「12.18 12:32부터」. 없으면 「—」 */
+export function sinceText(since: string | null, asOf: string): string {
+  const s = since === null ? null : parts(since);
   const a = parts(asOf);
   if (!s) return EMPTY;
   const time = `${s.hour}:${s.minute}부터`;
@@ -45,8 +45,9 @@ export function sinceText(since: string, asOf: string): string {
   return sameDay ? time : `${s.month}.${s.day} ${time}`;
 }
 
-/** 「26시간」, 「3시간 12분」, 「47분」. 1분이 안 되면 「1분 미만」 */
-export function elapsedText(seconds: number): string {
+/** 「26시간」, 「3시간 12분」, 「47분」. 1분이 안 되면 「1분 미만」, 없으면 「—」 */
+export function elapsedText(seconds: number | null): string {
+  if (seconds === null) return EMPTY;
   const minutes = Math.floor(seconds / 60);
   if (minutes < 1) return '1분 미만';
   const h = Math.floor(minutes / 60);

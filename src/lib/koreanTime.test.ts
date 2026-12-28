@@ -14,6 +14,8 @@ test('멈춘 시각은 같은 날이면 시각만, 아니면 날짜까지', () =
   assert.equal(sinceText('2026-12-19T02:20:00Z', asOf), '11:20부터');
   assert.equal(sinceText('2026-12-18T03:32:00Z', asOf), '12.18 12:32부터');
   assert.equal(sinceText('2026-12-18T15:30:00Z', asOf), '00:30부터');
+  assert.equal(sinceText(null, asOf), '—');
+  assert.equal(elapsedText(null), '—');
 });
 
 test('지난 시간', () => {

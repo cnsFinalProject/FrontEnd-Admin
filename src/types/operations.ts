@@ -18,9 +18,10 @@ export type Issue = {
   contractId: number | null;
   status: string;
   reason: string;
-  /** 멈추기 시작한 시각(ISO-8601 UTC) */
-  since: string;
-  elapsedSeconds: number;
+  /** 멈추기 시작한 시각(ISO-8601 UTC). 못 받았으면 null */
+  since: string | null;
+  /** since 부터 지난 시간. 못 받았으면 null */
+  elapsedSeconds: number | null;
 };
 
 /** 진행 중 계약으로 세는 다섯 상태(확정 62, 64) */

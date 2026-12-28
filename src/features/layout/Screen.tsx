@@ -16,8 +16,8 @@ type Props = {
   badge?: ReactNode;
   /** 조회 기록이 남는 화면이면 「조회 기록 중」을 보인다(F-ADM-07) */
   recording?: boolean;
-  /** 화면이 바뀐 것을 키보드와 화면 읽기 프로그램이 알 수 있게 제목으로 초점을 옮긴다 */
-  focusTitle?: boolean;
+  /** 화면이 바뀐 것을 키보드와 화면 읽기 프로그램이 알 수 있게 제목으로 초점을 옮긴다. 횟수를 주면 1부터, 바뀔 때마다 옮긴다 */
+  focusTitle?: boolean | number;
   children: ReactNode;
 };
 

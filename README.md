@@ -42,12 +42,13 @@ npm run dev
 | `?mock=` | 화면 |
 | --- | --- |
 | 없음, `empty` | 정상(02), 모두 0건 |
+| `held` | 반환 보류와 문서 PDF 실패만 옴. 확인 중과 은행 점검 대기는 「아직 모으지 않아요」 |
 | `user`, `contract`, `trade`, `document`, `all` | 그 서비스가 답하지 않음(02b), 네 곳 모두 |
 | `mixed`, `late`, `unknown`, `nohealth` | 운영 현황에서 응답 없음과 느림, 느림, 확인 전, 맨 위 한 줄만 실패 |
 | `slow` | 3초 뒤에 답함(02c) |
 | `down`, `forbid`, `offline`, `expire` | 화면 전체 실패(07), 권한 없음, 연결 실패, 로그인 시간이 끝남(01c) |
 
-**이상 건(4.7.7)** 은 `/issues`다. 위 표의 `empty`(03j), `trade`, `document`, `all`, `slow`, `down`, `forbid`, `offline`, `expire`를 같이 쓴다. ADMIN으로 로그인하면 반환 보류 줄에 「재반환」이 보인다. 이유를 적고 누른 결과는 `?mock=`으로 고른다.
+**이상 건(4.7.7)** 은 `/issues`다. 위 표의 `empty`(03j), `held`, `trade`, `document`, `all`, `slow`, `down`, `forbid`, `offline`, `expire`를 같이 쓴다. ADMIN으로 로그인하면 반환 보류 줄에 「재반환」이 보인다. 이유를 적고 누른 결과는 `?mock=`으로 고른다.
 
 | `?mock=` | 재반환 결과 |
 | --- | --- |

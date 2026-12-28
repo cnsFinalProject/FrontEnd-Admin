@@ -191,6 +191,13 @@
   font-weight: 800;
 }
 
+/* 지연을 아직 모으지 않을 때는 두 줄 */
+.kpi__two {
+  display: flex;
+  flex-direction: column;
+  margin-top: -10px;
+}
+
 .kpi__delayed {
   color: var(--color-on-dark-blue);
 }
@@ -413,6 +420,17 @@
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.7px;
+  word-break: keep-all;
+  color: var(--color-muted);
+}
+
+.recent__waiting {
+  margin: 14px 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19px;
+  letter-spacing: -0.6px;
+  word-break: keep-all;
   color: var(--color-muted);
 }
 

@@ -2,9 +2,9 @@
 // API-ADM-02 가 꼭 온다고 적은 필드가 빠지면 약속과 다른 응답이다(null 을 돌려주고 api 층이 BAD_RESPONSE 로 던진다). 필드는 있고 값만 null 이면 일부 실패다.
 // F-ADM-02: 원본을 못 읽은 값은 0건으로 바꾸지 않는다. 서버가 값을 줬어도 그 서비스가 unavailable 이거나 합계가 맞지 않으면 못 불러옴(null)으로 본다.
 
-import type { ActiveContractStatus, AdminDashboardResponse, Issue, StatusCount } from '../types/operations.ts';
+import type { ActiveContractStatus, AdminDashboardResponse, Issue, IssueKind, StatusCount } from '../types/operations.ts';
 import { isUtcTime } from '../lib/day.ts';
-import { hasIssueFields, readIssues } from './issue.ts';
+import { hasIssueFields, ISSUE_KINDS, readIssues, uncollectedKinds } from './issue.ts';
 
 /** 확정 62 의 다섯 상태. 순서와 이름은 피그마 02 */
 export const ACTIVE_STATUSES: readonly { status: ActiveContractStatus; label: string }[] = [
@@ -26,6 +26,8 @@ export type DashboardView = {
   issues: Issue[] | null;
   /** 이상 건을 주는 서비스 가운데 답하지 않은 곳 */
   issueSourcesDown: ('trade' | 'document')[];
+  /** 아직 모으지 않아 0건인지 모르는 이상 건의 종류 */
+  issueUncollected: IssueKind[];
 };
 
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
@@ -77,6 +79,14 @@ export function readDashboard(raw: unknown): DashboardView | null {
   const issues = items === null ? null : readIssues(items);
   const whole = issueSourcesDown.length === 0 && issues?.length === items?.length && total !== null && delayed !== null && failed !== null && delayed + failed === total;
 
+  // 목록은 일부만 올 수 있다. 목록에 없어도 서버가 지연으로 센 건이 더 있으면 어느 종류인지 몰라 「모으지 않아요」라고 하지 않는다
+  const counts = { delayed, failed };
+  const shown = (group: 'delayed' | 'failed') => (issues ?? []).filter((issue) => ISSUE_KINDS[issue.issueKind].group === group).length;
+  const issueUncollected = uncollectedKinds(issues ?? [], issueSourcesDown).filter((kind) => {
+    const { group } = ISSUE_KINDS[kind];
+    return (counts[group] ?? 0) <= shown(group);
+  });
+
   return {
     asOf: v.asOf,
     members: down.has('user') ? null : members,
@@ -86,5 +96,6 @@ export function readDashboard(raw: unknown): DashboardView | null {
     issueCounts: whole ? { total, delayed, failed } : null,
     issues: issueSourcesDown.length === 2 ? null : issues,
     issueSourcesDown,
+    issueUncollected,
   };
 }

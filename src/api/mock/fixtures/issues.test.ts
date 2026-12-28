@@ -19,7 +19,7 @@ test('이상 건의 번호는 모두 거래나 계약 목업에 있고 종류, �
     const { transfer } = mockGetTransfer(issue.requestNo!);
     assert.equal(transfer.kind, issue.type === 'TRANSFER' ? 'DISBURSE' : 'REPAY', issue.requestNo!);
     assert.equal(transfer.status, STATUS[issue.issueKind], issue.requestNo!);
-    const gap = Date.parse(issue.since) - Date.parse(transfer.requestedAt);
+    const gap = Date.parse(issue.since!) - Date.parse(transfer.requestedAt);
     assert.ok(gap >= 0 && gap < 60_000, `${issue.requestNo}: ${gap}`);
   }
 });

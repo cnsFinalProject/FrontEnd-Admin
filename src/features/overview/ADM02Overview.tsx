@@ -1,8 +1,10 @@
 // 02 운영 현황, 02b 일부 서비스가 답하지 않음, 02c 불러오는 중 · 주인: 진성민
 // 피그마 「1219 ADMIN」 2277:844, 2277:1064, 2277:1284. F-ADM-02, API-ADM-02. 맨 위 한 줄은 API-ADM-08.
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { getDashboard } from '../../api/dashboard.ts';
 import type { DashboardView } from '../../domain/dashboard.ts';
+import { isGroupUncollected, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
 import { pageErrorView } from '../../domain/pageError.ts';
 import { dayAndTime, monthName } from '../../lib/koreanTime.ts';
 import { LIVE_QUERY } from '../../lib/liveQuery.ts';
@@ -17,12 +19,19 @@ import './overview.css';
 
 export function ADM02Overview() {
   const { data, error, refetch } = useQuery<DashboardView, ApiError>({ queryKey: ['dashboard'], queryFn: getDashboard, ...LIVE_QUERY });
+  /** 「다시 불러오기」를 누른 횟수. 누른 버튼이 사라져도 초점을 잃지 않게 제목으로 옮긴다 */
+  const [reloads, setReloads] = useState(0);
+
+  function reload() {
+    setReloads((n) => n + 1);
+    void refetch();
+  }
 
   if (error) {
     const view = pageErrorView(error, { object: '운영 현황을', service: '관리자 서비스' });
     return (
-      <Screen title="운영 현황" sub="결과를 보여 주지 못하고 있어요">
-        <ErrorPanel title={view.title} lines={view.lines} note={view.note} traceId={error.traceId} onAction={view.action ? () => void refetch() : undefined} />
+      <Screen title="운영 현황" sub="결과를 보여 주지 못하고 있어요" focusTitle={reloads}>
+        <ErrorPanel title={view.title} lines={view.lines} note={view.note} traceId={error.traceId} onAction={view.action ? reload : undefined} />
       </Screen>
     );
   }
@@ -39,6 +48,7 @@ export function ADM02Overview() {
           <span role="status">숫자를 불러오고 있어요</span>
         )
       }
+      focusTitle={reloads}
     >
       <HealthStrip />
       <div className="overview" aria-busy={!data}>
@@ -70,7 +80,12 @@ function Tiles({ data }: { data: DashboardView | undefined }) {
   return (
     <ul className="kpis">
       <Tile dark label="이상 건" value={issueCounts?.total ?? null} unit="건">
-        {issueCounts ? (
+        {issueCounts?.delayed === 0 && isGroupUncollected(data.issueUncollected, 'delayed') ? (
+          <span className="kpi__two">
+            <span className="kpi__failed">실패 {issueCounts.failed}</span>
+            <span className="kpi__delayed">지연 {NOT_COLLECTED_TEXT}</span>
+          </span>
+        ) : issueCounts ? (
           <>
             <span className="kpi__delayed">지연 {issueCounts.delayed},</span> <span className="kpi__failed">실패 {issueCounts.failed}</span>
           </>

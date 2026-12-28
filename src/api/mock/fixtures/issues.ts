@@ -35,7 +35,14 @@ export function isMockReturned(transferId: number): boolean {
   return returned.has(transferId);
 }
 
-export function mockIssues(now: number = Date.now()): Issue[] {
+/** ?mock=held 는 trade 가 반환 보류만 주는 동안의 모습. 반환 보류는 멈춘 시각도 없다 */
+export function mockIssues(now: number = Date.now(), scenario: string = ''): Issue[] {
+  if (scenario === 'empty') return [];
+  if (scenario === 'held') {
+    return mockIssues(now)
+      .filter((issue) => ISSUE_KINDS[issue.issueKind].group === 'failed')
+      .map((issue) => (issue.issueKind === 'RETURN_HELD' ? { ...issue, since: null, elapsedSeconds: null } : issue));
+  }
   return SEEDS.filter((seed) => !returned.has(seed.targetId)).map(({ no, minutes, ...seed }) => {
     const document = seed.type === 'DOCUMENT';
     return {
@@ -54,7 +61,7 @@ export function mockIssues(now: number = Date.now()): Issue[] {
 export function mockIssueList(scenario: string = currentScenario(), now: number = Date.now()): AdminIssueListResponse {
   failIfAsked(scenario);
   const down = downServices(scenario).filter((name) => name === 'trade' || name === 'document');
-  const items = scenario === 'empty' ? [] : mockIssues(now).filter((issue) => !down.includes(ISSUE_KINDS[issue.issueKind].source));
+  const items = mockIssues(now, scenario).filter((issue) => !down.includes(ISSUE_KINDS[issue.issueKind].source));
   return { items, totalCount: items.length, unavailable: down, asOf: new Date(now).toISOString() };
 }
 

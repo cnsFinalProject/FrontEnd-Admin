@@ -12,7 +12,7 @@ export function mockDashboard(scenario: string = currentScenario(), now: number 
   const down = downServices(scenario);
   const empty = scenario === 'empty';
   const ok = (service: string) => !down.includes(service);
-  const issues = empty ? [] : mockIssues(now).filter((issue) => ok(ISSUE_KINDS[issue.issueKind].source));
+  const issues = mockIssues(now, scenario).filter((issue) => ok(ISSUE_KINDS[issue.issueKind].source));
   const group = (name: 'delayed' | 'failed') => issues.filter((issue) => ISSUE_KINDS[issue.issueKind].group === name).length;
   const n = (value: number) => (empty ? 0 : value);
   return {

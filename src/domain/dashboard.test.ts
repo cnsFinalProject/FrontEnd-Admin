@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mockDashboard } from '../api/mock/fixtures/dashboard.ts';
 import { ACTIVE_STATUSES, readDashboard } from './dashboard.ts';
+import { uncollectedKinds } from './issue.ts';
 
 const NOW = Date.parse('2026-12-19T05:32:00Z');
 const raw = (scenario = '') => mockDashboard(scenario, NOW);
@@ -65,7 +66,7 @@ test('명세의 필드가 하나라도 빠지면 일부 실패가 아니라 null
   for (const key of Object.keys(raw())) assert.equal(readDashboard({ ...raw(), [key]: undefined }), null, key);
   assert.equal(readDashboard({ ...raw(), issueSummary: { failed: 2 } }), null);
   const [first, ...rest] = raw().issues!;
-  for (const key of Object.keys(first)) assert.equal(readDashboard({ ...raw(), issues: [{ ...first, [key]: undefined }, ...rest] }), null, key);
+  for (const key of Object.keys(first).filter((name) => !['since', 'elapsedSeconds'].includes(name))) assert.equal(readDashboard({ ...raw(), issues: [{ ...first, [key]: undefined }, ...rest] }), null, key);
 });
 
 test('필드는 있고 값만 null 이면 그 칸만 못 불러옴이다', () => {
@@ -89,7 +90,16 @@ test('기준 시각이 UTC 시각이 아니면 null, 이상 건 한 줄의 시�
     assert.equal(readDashboard({ ...raw(), asOf: at }), null, at);
     const [first, ...rest] = raw().issues!;
     const view = readDashboard({ ...raw(), issues: [...rest, { ...first, since: at }] });
-    assert.deepEqual([view?.issues?.length, view?.issues?.[0].targetId, view?.issues?.[0].since], [5, first.targetId, ''], at);
+    assert.deepEqual([view?.issues?.length, view?.issues?.[0].targetId, view?.issues?.[0].since], [5, first.targetId, null], at);
     assert.deepEqual([view?.members, view?.issueCounts], [readDashboard(raw())?.members, { total: 5, delayed: 3, failed: 2 }], at);
   }
+});
+
+test('아직 모으지 않는 종류를 이상 건의 합계와 함께 알려 준다', () => {
+  const held = readDashboard(raw('held'));
+  assert.deepEqual([held?.issueCounts, held?.issueUncollected], [{ total: 2, delayed: 0, failed: 2 }, uncollectedKinds([], [])]);
+  assert.deepEqual(readDashboard(raw())?.issueUncollected, []);
+  // 목록에 없어도 서버가 지연으로 센 건이 있으면 모으지 않는다고 하지 않는다
+  const more = { ...raw('held'), issueSummary: { delayed: 1, failed: 2 }, issueTotalCount: 3 };
+  assert.deepEqual([readDashboard(more)?.issueCounts?.delayed, readDashboard(more)?.issueUncollected], [1, []]);
 });

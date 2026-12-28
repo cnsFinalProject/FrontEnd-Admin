@@ -2,7 +2,7 @@
 // 받은 이상 건을 오래된 순으로 다섯 건까지 보인다. 전체 건수는 이 목록 길이가 아니라 issueTotalCount 다(API-ADM-02).
 import { Link } from 'react-router';
 import type { DashboardView } from '../../domain/dashboard.ts';
-import { ISSUE_KINDS, issueNumber, issueSubject } from '../../domain/issue.ts';
+import { ISSUE_KINDS, issueNumber, issueSubject, kindNames, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
 import { orEmpty } from '../../lib/format.ts';
 import { elapsedText } from '../../lib/koreanTime.ts';
 import { Skeleton } from '../../ui/Panel.tsx';
@@ -13,6 +13,7 @@ const SOURCE_NAMES = { trade: '송금', document: '문서' } as const;
 export function RecentIssues({ data }: { data: DashboardView | undefined }) {
   const down = data?.issueSourcesDown ?? [];
   const list = data?.issues?.slice(0, SHOWN) ?? [];
+  const waiting = data?.issueUncollected ?? [];
   return (
     <section className="recent" aria-labelledby="recent-title">
       <div className="recent__head">
@@ -35,7 +36,7 @@ export function RecentIssues({ data }: { data: DashboardView | undefined }) {
               <span>0건이라는 뜻이 아니에요</span>
             </p>
           ) : null}
-          {data.issueCounts?.total === 0 ? <p className="recent__none">지금 볼 이상 건이 없어요</p> : null}
+          {data.issueCounts?.total === 0 ? <p className="recent__none">{waiting.length === 0 ? '지금 볼 이상 건이' : `${kindNames((key) => !waiting.includes(key))} 건이`} 없어요</p> : null}
           <ul className="recent__list">
             {list.map((issue) => {
               const kind = ISSUE_KINDS[issue.issueKind];
@@ -49,6 +50,11 @@ export function RecentIssues({ data }: { data: DashboardView | undefined }) {
               );
             })}
           </ul>
+          {waiting.length > 0 ? (
+            <p className="recent__waiting">
+              {kindNames((key) => waiting.includes(key))} 건은 {NOT_COLLECTED_TEXT}
+            </p>
+          ) : null}
         </>
       ) : (
         <ul className="recent__list" aria-hidden="true">

@@ -3,7 +3,7 @@
 
 import type { Issue, IssueKind } from '../types/operations.ts';
 import { isUtcTime } from '../lib/day.ts';
-import { hasIssueFields, ISSUE_KINDS, readIssues } from './issue.ts';
+import { hasIssueFields, ISSUE_KINDS, readIssues, uncollectedKinds } from './issue.ts';
 
 export type IssueListView = {
   asOf: string;
@@ -14,6 +14,8 @@ export type IssueListView = {
   total: number | null;
   /** 서버가 센 건수보다 적게 받았거나 모르는 종류라 뺀 줄의 수 */
   missing: number;
+  /** 아직 모으지 않아 0건인지 모르는 종류 */
+  uncollected: IssueKind[];
 };
 
 /** API-ADM-06 응답을 화면 값으로. 명세의 필드가 하나라도 빠지면 null */
@@ -28,7 +30,8 @@ export function readIssueList(raw: unknown): IssueListView | null {
   const issues = readIssues(v.items);
   const sourcesDown = (['trade', 'document'] as const).filter((name) => unavailable.includes(name));
   const missing = Math.max(v.totalCount as number, v.items.length) - issues.length;
-  return { asOf: v.asOf, issues, sourcesDown, total: sourcesDown.length === 0 && missing === 0 ? issues.length : null, missing };
+  const total = sourcesDown.length === 0 && missing === 0 ? issues.length : null;
+  return { asOf: v.asOf, issues, sourcesDown, total, missing, uncollected: uncollectedKinds(issues, sourcesDown) };
 }
 
 /** 한 종류의 건수. 그 서비스가 답하지 않았으면 null */

@@ -3,7 +3,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
 import otter from '../../assets/otter/pose_mag.png';
-import { ISSUE_KINDS } from '../../domain/issue.ts';
+import { ISSUE_KINDS, kindNames, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
 import { countOfKind, type IssueListView } from '../../domain/issueList.ts';
 import { pageErrorView } from '../../domain/pageError.ts';
 import { clock } from '../../lib/koreanTime.ts';
@@ -64,22 +64,38 @@ type ScreenProps = { query: UseQueryResult<IssuesData, ApiError>; requests: Retu
 function IssuesScreen({ query: { data, error, isFetching, refetch }, requests, onRetry }: ScreenProps) {
   const role = useSession()?.operator.role;
   const [kind, setKind] = useState<IssueKind | null>(null);
+  /** 「다시 불러오기」를 누른 횟수. 누른 버튼이 사라져도 초점을 잃지 않게 제목으로 옮긴다 */
+  const [reloads, setReloads] = useState(0);
+
+  function reload() {
+    setReloads((n) => n + 1);
+    void refetch();
+  }
 
   if (error) {
     const view = pageErrorView(error, { object: '이상 건을', service: '관리자 서비스' });
     return (
-      <Screen title="이상 건" sub="결과를 보여 주지 못하고 있어요">
-        <ErrorPanel title={view.title} lines={view.lines} note={view.note} traceId={error.traceId} onAction={view.action ? () => void refetch() : undefined} />
+      <Screen title="이상 건" sub="결과를 보여 주지 못하고 있어요" focusTitle={reloads}>
+        <ErrorPanel title={view.title} lines={view.lines} note={view.note} traceId={error.traceId} onAction={view.action ? reload : undefined} />
       </Screen>
     );
   }
 
   if (data?.total === 0) {
+    const waiting = data.uncollected;
+    const none =
+      waiting.length === 0
+        ? { sub: '모두 불러왔고, 확인할 건이 없어요', title: '지금 볼 이상 건이 없어요', text: '송금과 문서를 모두 확인했어요.' }
+        : {
+            sub: '모으고 있는 종류에는 확인할 건이 없어요',
+            title: `${kindNames((key) => !waiting.includes(key))} 건이 없어요`,
+            text: `${kindNames((key) => waiting.includes(key))} 건은 ${NOT_COLLECTED_TEXT}. 없다는 뜻이 아니에요.`,
+          };
     return (
-      <Screen title={<Title total={0} />} sub="모두 불러왔고, 확인할 건이 없어요">
+      <Screen title={<Title total={0} />} sub={none.sub} focusTitle={reloads}>
         <section className="issues-none">
-          <h2>지금 볼 이상 건이 없어요</h2>
-          <p>송금과 문서를 모두 확인했어요.</p>
+          <h2>{none.title}</h2>
+          <p>{none.text}</p>
           <small>{clock(data.asOf)}에 불러옴</small>
           <img src={otter} alt="" width={360} height={360} />
         </section>
@@ -100,6 +116,7 @@ function IssuesScreen({ query: { data, error, isFetching, refetch }, requests, o
           <span role="status">이상 건을 불러오고 있어요</span>
         )
       }
+      focusTitle={reloads}
     >
       <div className="issues" aria-busy={!data || isFetching}>
         <div className="issues__main">
@@ -112,14 +129,14 @@ function IssuesScreen({ query: { data, error, isFetching, refetch }, requests, o
               return (
                 <Chip key={key} on={kind === key} onClick={() => setKind(key)} tone={ISSUE_KINDS[key].tone}>
                   {ISSUE_KINDS[key].label}
-                  {count === undefined ? '' : count === null ? ' 못 불러옴' : ` ${count}`}
+                  {count === undefined ? '' : data?.uncollected.includes(key) ? ` ${NOT_COLLECTED_TEXT}` : count === null ? ' 못 불러옴' : ` ${count}`}
                 </Chip>
               );
             })}
             <span className="issues__order">오래된 순</span>
           </div>
           {data && data.total === null ? (
-            <PartialNotice view={data} busy={isFetching} onReload={() => void refetch()} />
+            <PartialNotice view={data} busy={isFetching} onReload={reload} />
           ) : null}
           <IssueTable
             issues={shown}
@@ -145,8 +162,9 @@ function Title({ total }: { total: number | null }) {
   );
 }
 
-/** 걸러서 0건일 때. 못 받은 종류를 「없어요」라고 하지 않는다 */
+/** 걸러서 0건일 때. 못 받았거나 아직 모으지 않는 종류를 「없어요」라고 하지 않는다 */
 function emptyText(view: IssueListView, kind: IssueKind | null): string {
+  if (kind !== null && view.uncollected.includes(kind)) return `${ISSUE_KINDS[kind].label} 건은 ${NOT_COLLECTED_TEXT}`;
   if (kind === null || countOfKind(view, kind) === null || view.missing > 0) return '불러오지 못한 건이 있어 0건인지 알 수 없어요';
   return `${ISSUE_KINDS[kind].label} 건이 없어요`;
 }
