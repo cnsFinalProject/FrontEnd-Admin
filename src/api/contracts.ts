@@ -37,7 +37,7 @@ function isSummary(value: unknown): value is AdminContractSummary {
 }
 
 /** 당사자. 객체가 null 이면 상대가 아직 없는 것, 이름만 null 이면 이름을 받지 못한 것 */
-const isParty = orNull((value) => isObject(value) && orNull(isText)(value.nameMasked));
+const isParty = orNull((value) => isObject(value) && orNull((name) => typeof name === 'string')(value.nameMasked));
 
 function isContract(value: unknown): value is AdminContract {
   if (!isSummary(value)) return false;

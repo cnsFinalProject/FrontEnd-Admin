@@ -5,8 +5,8 @@
 기준(2026-12-22):
 
 - 화면: 피그마 [「1219 ADMIN」](https://www.figma.com/design/SeKpXnfrEZpwOXxSc1CVlh/NOD?node-id=2276-2) 12.22 반영본(로그인 다3, 아래 바, 상태 색 「세게」)
-- API: [API 명세서 초안](https://docs.google.com/spreadsheets/d/1nfnk0jAO105-nyPKWJTR9U83tyCmRBeI0baBh3F-f0k) v0.6.54의 API-ADM-01~13. 회원 조회(API-ADM-03, 11)와 계약 조회(API-ADM-04, 12)는 v0.6.67로 다시 확인
-- 기능: [기능 명세서](https://docs.google.com/spreadsheets/d/1Iv_qiN0oBH742KfTn1FpVtNh4m21GY58bjHdlq_DN3M) v0.31의 F-ADM-01~08(회원 조회 F-ADM-03, 07은 v0.34, 계약 조회 F-ADM-04는 v0.38로 다시 확인), 요구사항 명세서 탭 v4.9의 ADM-01~08
+- API: [API 명세서 초안](https://docs.google.com/spreadsheets/d/1nfnk0jAO105-nyPKWJTR9U83tyCmRBeI0baBh3F-f0k) v0.6.54의 API-ADM-01~13. 회원 조회(API-ADM-03, 11)와 계약과 거래 조회(API-ADM-04, 05, 12)는 v0.6.67로 다시 확인
+- 기능: [기능 명세서](https://docs.google.com/spreadsheets/d/1Iv_qiN0oBH742KfTn1FpVtNh4m21GY58bjHdlq_DN3M) v0.31의 F-ADM-01~08(회원 조회 F-ADM-03, 07은 v0.34, 계약과 거래 조회 F-ADM-04, 05는 v0.38로 다시 확인), 요구사항 명세서 탭 v4.9의 ADM-01~08
 - 일정과 담당: 바로바로_WBS 4.7.1~4.7.9(관리자 웹), 3.8.1~3.8.6(admin-service). 관리자 웹과 admin-service는 진성민이 맡는다.
 
 시트와 이 문서가 다르면 시트가 맞다. 이 문서는 관리자 웹을 만들 때 필요한 부분만 옮긴다.
@@ -35,6 +35,9 @@
   - 바뀐 계약도 문서번호는 처음 번호로 보이고 버전 칸이 2판이 된다. `-2`가 붙은 번호로도 찾을 수 있다.
   - 상세의 송금과 회차(`repayment`)가 `null`이면 송금 서비스가 답하지 않은 것이라 「못 불러옴」으로 보인다. 빈 회차 목록은 「아직 회차가 없어요」다. 당사자 객체가 `null`이면 「아직 없음」, 이름만 `null`이면 「못 불러옴」이다.
   - 상세에서 목록으로 돌아오면 고른 조건만 남기고 결과는 지운다. 다시 보려면 다시 찾고, 그때 기록이 남는다.
+- 거래 화면은 요청번호(`requestNo`)로 한 건을 찾고, 검색과 결과가 같은 주소 `/transfers`에서 바뀐다. 없는 번호(404 `TRANSFER_NOT_FOUND`)는 실패 판이 아니라 「맞는 번호가 없어요」로 보인다.
+  - 상태는 처리 중, 확인 중, 완료, 실패로 보인다. 모르는 상태와 실패 이유는 받은 값 그대로 보이고, 그때는 「빠져나간 돈은 없어요」라고 말하지 않는다.
+  - 다른 화면에서 요청번호를 눌러 들어올 때는 `navigate('/transfers', { state: handOff(requestNo) })`(`src/lib/requestHandoff.ts`)를 쓴다. 번호는 메모리에만 두고 한 번 꺼내면 지워, 새로 고침이나 뒤로 가기로 조회가 다시 나가지 않는다.
 
 ## 로그인과 토큰
 

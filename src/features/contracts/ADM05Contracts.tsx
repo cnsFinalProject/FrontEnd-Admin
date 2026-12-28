@@ -3,10 +3,11 @@
 // 회원(04)과 같이 목록과 상세가 같은 주소(/contracts)에서 바뀌고, 운영자가 누를 때만 부른다.
 // 상세에서 돌아오면 찾던 조건만 남기고 결과는 지운다. 받은 결과를 조회 기록 없이 다시 보여 주지 않기 위해서다.
 import { useState } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { getContract, listContracts } from '../../api/contracts.ts';
 import { lookupErrorView } from '../../domain/lookupError.ts';
 import { useAuditedLookup } from '../../lib/auditedLookup.ts';
+import { handOff } from '../../lib/requestHandoff.ts';
 import type { ApiError } from '../../types/index.ts';
 import { ErrorPanel } from '../../ui/ErrorPanel.tsx';
 import { Screen } from '../layout/Screen.tsx';
@@ -25,6 +26,7 @@ export function ADM05Contracts() {
 }
 
 function Contracts() {
+  const navigate = useNavigate();
   const [text, setText] = useState('');
   const [condition, setCondition] = useState(NO_CONDITION);
   const [inputError, setInputError] = useState<{ at: 'number' | 'condition'; message: string } | null>(null);
@@ -58,7 +60,14 @@ function Contracts() {
   function renderView() {
     if (detail.isError) return <ContractsError error={detail.error} onRetry={() => detail.mutate(detail.variables)} onBack={goBack} />;
     if (!detail.isIdle) {
-      return <ContractDetail data={detail.data} onBack={goBack} onRetry={() => detail.data && detail.mutate(detail.data.contract.contractId)} />;
+      return (
+        <ContractDetail
+          data={detail.data}
+          onBack={goBack}
+          onRetry={() => detail.data && detail.mutate(detail.data.contract.contractId)}
+          onOpenTransfer={(requestNo) => navigate('/transfers', { state: handOff(requestNo) })}
+        />
+      );
     }
     // 「더 보기」만 실패하면 이미 받은 줄은 그대로 둔다. 권한이 없어졌으면 모두 가린다
     const moreError = list.isError && list.variables.cursor !== null && list.error.status !== 403 ? lookupErrorView(list.error, TARGET) : null;

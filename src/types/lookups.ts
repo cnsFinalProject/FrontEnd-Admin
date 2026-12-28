@@ -1,5 +1,5 @@
 // 계약 조회와 거래 조회 타입 · 주인: 진성민
-// 이름과 모양은 API 명세 초안 v0.6.67 의 API-ADM-04, 12, 「코드 정의」 탭을 그대로 따른다.
+// 이름과 모양은 API 명세 초안 v0.6.67 의 API-ADM-04, 05, 12, 「코드 정의」 탭을 그대로 따른다.
 
 /** 계약 상태(contract.status). 화면 이름은 domain/contract.ts */
 export type ContractStatus =
@@ -99,3 +99,23 @@ export type AdminContractDetailResponse = {
   /** 답하지 않은 서비스 이름(trade) */
   unavailable: string[];
 };
+
+export type TransferKind = 'DISBURSE' | 'REPAY';
+
+/** 회원 앱과 같은 네 상태로 본 가안이다. API-ADM-05 에 값 목록이 적혀 있지 않아 3.8.2 에서 확인한다 */
+export type TransferStatus = 'REQUESTED' | 'CONFIRMING' | 'COMPLETED' | 'FAILED';
+
+/** API-ADM-05 transfer */
+export type AdminTransfer = {
+  requestNo: string;
+  kind: TransferKind;
+  amount: number;
+  status: TransferStatus;
+  /** 실패가 아니면 null */
+  failureCode: string | null;
+  requestedAt: string;
+  completedAt: string | null;
+};
+
+/** API-ADM-05 거래 조회 응답. 없는 번호는 404 다 */
+export type AdminTransferResponse = { transfer: AdminTransfer };

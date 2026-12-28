@@ -219,7 +219,7 @@
 }
 
 .contracts__more,
-.contract__retry {
+.contract__button {
   height: 40px;
   padding: 0 20px;
   border: 1.33px solid var(--color-olive);
@@ -392,11 +392,42 @@
   font-size: 13px;
 }
 
-.contract-disburse__no {
+.contract-disburse__go {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.contract__request {
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
   font-size: 15px;
   font-weight: 700;
+  letter-spacing: -0.3px;
   color: var(--color-olive);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.is-paid .contract__request,
+.is-overdue .contract__request {
+  color: inherit;
+}
+
+.contract__button:hover {
+  background: var(--color-chip);
+}
+
+.contract__guide {
+  margin-top: 40px;
+  padding-left: 3px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  color: var(--color-muted);
 }
 
 .contract__installments,

@@ -17,12 +17,14 @@ type Props = {
   onBack: () => void;
   /** 송금 서비스가 답하지 않았을 때 상세를 다시 부른다 */
   onRetry: () => void;
+  /** 요청번호를 누르면 거래 조회로 간다 */
+  onOpenTransfer: (requestNo: string) => void;
 };
 
 /** 답하지 않은 것은 「—」(없음)와 다르게 보인다 */
 const NOT_LOADED = '못 불러옴';
 
-export function ContractDetail({ data, onBack, onRetry }: Props) {
+export function ContractDetail({ data, onBack, onRetry, onOpenTransfer }: Props) {
   const status = data ? contractStatus(data.contract.status) : null;
   const summary = data ? contractSummary(data) : null;
 
@@ -36,9 +38,9 @@ export function ContractDetail({ data, onBack, onRetry }: Props) {
       sub={
         summary ? (
           <>
-            {summary.strong ? <strong>{summary.strong}</strong> : null}
-            {summary.rest}
-          </>
+              {summary.strong ? <strong>{summary.strong}</strong> : null}
+              {summary.rest}
+            </>
         ) : (
           '계약 상세를 불러오고 있어요'
         )
@@ -47,8 +49,8 @@ export function ContractDetail({ data, onBack, onRetry }: Props) {
       <div className="contract">
         <div className="contract__column">
           <Money data={data} />
-          <Disburse data={data} />
-          <Installments data={data} onRetry={onRetry} />
+          <Disburse data={data} onOpenTransfer={onOpenTransfer} />
+          <Installments data={data} onRetry={onRetry} onOpenTransfer={onOpenTransfer} />
         </div>
         <div className="contract__column">
           <Panel title="당사자" className="contract__parties">
@@ -66,7 +68,7 @@ export function ContractDetail({ data, onBack, onRetry }: Props) {
 }
 
 function partyName(party: ContractParty | null): string {
-  return party === null ? '아직 없음' : (party.nameMasked ?? NOT_LOADED);
+  return party === null ? '아직 없음' : party.nameMasked || NOT_LOADED;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -113,7 +115,16 @@ function Money({ data }: { data: AdminContractDetailResponse | undefined }) {
   );
 }
 
-function Disburse({ data }: { data: AdminContractDetailResponse | undefined }) {
+function RequestNo({ value, onOpen }: { value: string; onOpen: (requestNo: string) => void }) {
+  return (
+    <button type="button" className="contract__request" onClick={(event) => !isRepeatClick(event) && onOpen(value)}>
+      {value}
+    </button>
+  );
+}
+
+function Disburse({ data, onOpenTransfer }: Pick<Props, 'data' | 'onOpenTransfer'>) {
+  const requestNo = data?.repayment?.disburseRequestNo;
   const view = data?.repayment ? disburseView(data.contract.status, data.repayment) : null;
   return (
     <section className="panel contract-disburse" aria-label="대여 송금">
@@ -128,14 +139,21 @@ function Disburse({ data }: { data: AdminContractDetailResponse | undefined }) {
       ) : (
         <Skeleton width={180} height={18} />
       )}
-      {data?.repayment?.disburseRequestNo ? <p className="contract-disburse__no">{data.repayment.disburseRequestNo}</p> : null}
+      {requestNo ? (
+        <div className="contract-disburse__go">
+          <RequestNo value={requestNo} onOpen={onOpenTransfer} />
+          <button type="button" className="contract__button" onClick={(event) => !isRepeatClick(event) && onOpenTransfer(requestNo)}>
+            거래 보기
+          </button>
+        </div>
+      ) : null}
     </section>
   );
 }
 
 const HEADS = ['회차', '상환일', '금액', '갚은 날', '상태', '최근 요청번호'];
 
-function Installments({ data, onRetry }: { data: AdminContractDetailResponse | undefined; onRetry: () => void }) {
+function Installments({ data, onRetry, onOpenTransfer }: Omit<Props, 'onBack'>) {
   const items = data?.repayment?.installments;
   return (
     <Panel title="회차" side="지금 쓰는 회차만 보여요" className="contract__installments">
@@ -151,7 +169,7 @@ function Installments({ data, onRetry }: { data: AdminContractDetailResponse | u
           <p>송금 서비스가 답하지 않아요. 회차가 없는 것과는 달라요.</p>
           <button
             type="button"
-            className="contract__retry"
+            className="contract__button contract__retry"
             onClick={(event) => !isRepeatClick(event) && onRetry()}
             onKeyDown={(event) => isHeldEnter(event) && event.preventDefault()}
           >
@@ -164,6 +182,7 @@ function Installments({ data, onRetry }: { data: AdminContractDetailResponse | u
           <p>{isClosed(data.contract.status) ? '대여 송금이 도착하기 전에 끝난 계약이에요.' : '대여 송금이 끝나면 회차가 생겨요.'}</p>
         </div>
       ) : (
+        <>
         <table className="installments">
           <thead>
             <tr>
@@ -176,16 +195,18 @@ function Installments({ data, onRetry }: { data: AdminContractDetailResponse | u
           </thead>
           <tbody>
             {items.map((item) => (
-              <InstallmentRow key={item.label} item={item} />
+              <InstallmentRow key={item.label} item={item} onOpenTransfer={onOpenTransfer} />
             ))}
           </tbody>
         </table>
+        {items.some((item) => item.requestNo) ? <p className="contract__guide">요청번호를 누르면 거래 조회로 가요</p> : null}
+        </>
       )}
     </Panel>
   );
 }
 
-function InstallmentRow({ item }: { item: AdminInstallment }) {
+function InstallmentRow({ item, onOpenTransfer }: { item: AdminInstallment; onOpenTransfer: Props['onOpenTransfer'] }) {
   const status = installmentStatus(item.status);
   return (
     <tr className={`is-${item.status.toLowerCase()}`}>
@@ -196,7 +217,7 @@ function InstallmentRow({ item }: { item: AdminInstallment }) {
       <td>
         <StatusPill solid={status.tone !== 'gry'} label={status.label} tone={status.tone} />
       </td>
-      <td>{orEmpty(item.requestNo)}</td>
+      <td>{item.requestNo ? <RequestNo value={item.requestNo} onOpen={onOpenTransfer} /> : EMPTY}</td>
     </tr>
   );
 }

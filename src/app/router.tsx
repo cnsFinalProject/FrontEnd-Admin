@@ -8,6 +8,7 @@ import { AdminLayout } from '../features/layout/AdminLayout.tsx';
 import { ADM01Login } from '../features/login/ADM01Login.tsx';
 import { ADM04Members } from '../features/members/ADM04Members.tsx';
 import { ScreenPlaceholder } from '../features/placeholder/ScreenPlaceholder.tsx';
+import { ADM06Transfers } from '../features/transfers/ADM06Transfers.tsx';
 import { RequireLogin } from './RequireLogin.tsx';
 import { NotFound, RouteError } from './RouteError.tsx';
 
@@ -15,6 +16,7 @@ import { NotFound, RouteError } from './RouteError.tsx';
 const SCREENS: Partial<Record<MenuKey, ReactElement>> = {
   contracts: <ADM05Contracts />,
   members: <ADM04Members />,
+  transfers: <ADM06Transfers />,
 };
 
 export const router = createBrowserRouter([
