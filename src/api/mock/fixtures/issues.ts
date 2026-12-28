@@ -1,5 +1,5 @@
 // 처리 이상 건 목업 데이터 · 주인: 진성민
-// 모두 지어낸 건이다. 번호와 이유는 피그마 03 의 예시이고, 언제 열어도 지난 시간이 같게 지금 시각에서 계산한다.
+// 모두 지어낸 건이다. 거래(transfers.ts), 계약(contracts.ts) 목업에 같은 번호가 있다(issues.test.ts). 번호와 이유는 피그마 03 의 예시이고, 언제 열어도 지난 시간이 같게 지금 시각에서 계산한다.
 import { ISSUE_KINDS } from '../../../domain/issue.ts';
 import { getSession } from '../../../lib/session.ts';
 import type { AdminIssueListResponse, Issue, ReturnRetryResponse } from '../../../types/operations.ts';
@@ -29,6 +29,11 @@ const STATUS: Record<Issue['issueKind'], string> = {
 
 /** 재반환해서 목록에서 빠진 송금. 새로 고치면 처음으로 돌아간다 */
 const returned = new Set<number>();
+
+/** 거래 목업이 재반환 뒤의 상태를 맞춘다 */
+export function isMockReturned(transferId: number): boolean {
+  return returned.has(transferId);
+}
 
 export function mockIssues(now: number = Date.now()): Issue[] {
   return SEEDS.filter((seed) => !returned.has(seed.targetId)).map(({ no, minutes, ...seed }) => {

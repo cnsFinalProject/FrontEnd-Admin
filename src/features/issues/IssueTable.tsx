@@ -1,10 +1,12 @@
 // 이상 건 표 · 주인: 진성민
 // 번호를 누르면 송금은 거래, 문서는 계약 화면으로 간다. 번호는 주소에 남기지 않고 이동 상태로만 넘긴다.
-import { Link } from 'react-router';
+import { useNavigate } from 'react-router';
 import { ISSUE_KINDS, issueNumber, issueSubject } from '../../domain/issue.ts';
 import { canRetryReturn } from '../../domain/returnRetry.ts';
 import { EMPTY } from '../../lib/format.ts';
 import { clock, elapsedText, sinceText } from '../../lib/koreanTime.ts';
+import { isRepeatClick } from '../../lib/repeatPress.ts';
+import { handOff } from '../../lib/requestHandoff.ts';
 import type { ReturnRequest, ReturnRequests } from '../../lib/returnRequests.ts';
 import type { OperatorRole } from '../../types/index.ts';
 import type { Issue, IssueKind } from '../../types/operations.ts';
@@ -115,21 +117,16 @@ function Row({ issue, asOf, busy, canRetry, request, onRetry }: { issue: Issue; 
   );
 }
 
+/** 번호를 눌러 거래나 계약 상세로 간다. 링크로 두면 새 탭으로 열 때 번호를 넘기지 못해 버튼이다 */
 function NumberLink({ issue }: { issue: Issue }) {
+  const navigate = useNavigate();
   const number = issueNumber(issue);
   if (!number) return <>{EMPTY}</>;
-  if (issue.type !== 'DOCUMENT') {
-    return (
-      <Link className="issue-table__no" to="/transfers" state={{ requestNo: number }}>
-        {number}
-      </Link>
-    );
-  }
-  return issue.contractId === null ? (
-    <>{number}</>
-  ) : (
-    <Link className="issue-table__no" to="/contracts" state={{ contractId: issue.contractId, docNo: number }}>
+  const [path, value] = issue.type === 'DOCUMENT' ? ['/contracts', issue.contractId] : ['/transfers', number];
+  if (value === null) return <>{number}</>;
+  return (
+    <button type="button" className="issue-table__no" onClick={(event) => !isRepeatClick(event) && navigate(path, { state: handOff(String(value)) })}>
       {number}
-    </Link>
+    </button>
   );
 }

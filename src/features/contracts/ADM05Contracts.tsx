@@ -2,12 +2,12 @@
 // 피그마 「1219 ADMIN」 05(2277:4381), 05b(2277:4677), 05c(2277:4979), 07(2277:6826), 07b(2277:7023). F-ADM-04, F-ADM-07.
 // 회원(04)과 같이 목록과 상세가 같은 주소(/contracts)에서 바뀌고, 운영자가 누를 때만 부른다.
 // 상세에서 돌아오면 찾던 조건만 남기고 결과는 지운다. 받은 결과를 조회 기록 없이 다시 보여 주지 않기 위해서다.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { getContract, listContracts } from '../../api/contracts.ts';
 import { lookupErrorView } from '../../domain/lookupError.ts';
 import { useAuditedLookup } from '../../lib/auditedLookup.ts';
-import { handOff } from '../../lib/requestHandoff.ts';
+import { handOff, takeHandoff } from '../../lib/requestHandoff.ts';
 import type { ApiError } from '../../types/index.ts';
 import { ErrorPanel } from '../../ui/ErrorPanel.tsx';
 import { Screen } from '../layout/Screen.tsx';
@@ -21,17 +21,24 @@ const NO_CONDITION: Condition = { status: '', from: '', to: '' };
 
 export function ADM05Contracts() {
   // 같은 메뉴를 다시 누르면 주소는 같고 key 만 바뀐다. 조건과 결과를 버리고 처음부터 그린다
-  const { key } = useLocation();
-  return <Contracts key={key} />;
+  const { key, state } = useLocation();
+  return <Contracts key={key} state={state} />;
 }
 
-function Contracts() {
+function Contracts({ state }: { state: unknown }) {
   const navigate = useNavigate();
   const [text, setText] = useState('');
   const [condition, setCondition] = useState(NO_CONDITION);
   const [inputError, setInputError] = useState<{ at: 'number' | 'condition'; message: string } | null>(null);
   const list = useAuditedLookup(listContracts);
   const detail = useAuditedLookup(getContract);
+  const { mutate: openDetail } = detail;
+
+  // 이상 건에서 누른 계약 번호. 꺼내면 지워져 한 번만 부른다
+  useEffect(() => {
+    const contractId = takeHandoff(state);
+    if (contractId) openDetail(Number(contractId));
+  }, [state, openDetail]);
 
   function goBack() {
     detail.reset();

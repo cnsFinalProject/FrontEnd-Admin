@@ -233,6 +233,12 @@
 }
 
 .issue-table__no {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: underline;
   text-underline-offset: 3px;
   color: var(--color-olive);
 }
