@@ -103,3 +103,19 @@ test('아직 모으지 않는 종류를 이상 건의 합계와 함께 알려 �
   const more = { ...raw('held'), issueSummary: { delayed: 1, failed: 2 }, issueTotalCount: 3 };
   assert.deepEqual([readDashboard(more)?.issueCounts?.delayed, readDashboard(more)?.issueUncollected], [1, []]);
 });
+
+test('이상 건의 건수와 목록이 맞지 않으면 건수를 말하지 않고 받은 건은 보인다', () => {
+  const data = raw();
+  const wrong = [
+    { issueSummary: { delayed: 0, failed: 0 }, issueTotalCount: 0 },
+    { issueSummary: { delayed: 0, failed: 5 } },
+    { issueSummary: { delayed: 4, failed: 1 } },
+  ];
+  for (const over of wrong) {
+    const view = readDashboard({ ...data, ...over });
+    assert.deepEqual([view?.issueCounts, view?.issues?.length], [null, 5], JSON.stringify(over));
+  }
+  assert.equal(readDashboard({ ...data, issues: [] })?.issueCounts, null);
+  // 목록은 일부만 올 수 있다
+  assert.deepEqual(readDashboard({ ...data, issues: data.issues!.slice(0, 2) })?.issueCounts, { total: 5, delayed: 3, failed: 2 });
+});

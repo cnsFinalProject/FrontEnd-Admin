@@ -63,3 +63,11 @@ test('서버가 반환 보류와 문서만 주면 나머지 종류는 0건이 �
   assert.deepEqual([full.uncollected, countOfKind(full, 'DELAYED'), countOfKind(full, 'BANK_MAINTENANCE_WAIT')], [[], 2, 1]);
   assert.deepEqual(readIssueList(raw('trade'))!.uncollected, []);
 });
+
+test('센 건수가 받은 줄보다 적으면 줄은 보이고 전체 건수는 말하지 않는다', () => {
+  const data = raw();
+  const view = readIssueList({ ...data, totalCount: 0 })!;
+  assert.deepEqual([view.issues.length, view.total, view.missing, view.mismatch], [5, null, 0, true]);
+  assert.equal(readIssueList(data)!.mismatch, false);
+  assert.equal(readIssueList({ ...data, totalCount: 7 })!.mismatch, false);
+});

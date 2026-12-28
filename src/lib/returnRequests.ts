@@ -4,7 +4,7 @@
 // 버튼을 다시 여는 기준(API-ADM-13, F-ADM-06 「목록을 새로 불러오면 실제 상태가 보인다」):
 // - 보내는 중: 열지 않는다
 // - 접수(202), 모름(UNKNOWN, 시간 초과, 연결 끊김): 운영자가 결과 창을 확인하고, 그 뒤에 시작한 목록 조회가 송금까지 답했을 때 연다.
-//   목록에서 빠졌으면 끝난 것이고, 반환 보류로 남아 있으면 서버가 다시 누를 수 있다고 알려 준 것이다
+//   목록에서 빠졌으면 반환 보류가 아니라 이 버튼으로 할 일이 없는 것이고(아직 처리 중일 수 있다), 반환 보류로 남아 있으면 서버가 다시 누를 수 있다고 알려 준 것이다
 // - 그 밖의 답: 이번 요청이 실행되지 않은 것이라 바로 연다
 
 import { isApiError } from '../api/client.ts';
@@ -102,8 +102,8 @@ export function confirmReturns(view: IssueListView, read: number): Issue | null 
   for (const [id, { seenAt }] of requests) {
     if (seenAt === null || seenAt > read) continue;
     const found = view.issues.find((issue) => issue.type !== 'DOCUMENT' && issue.targetId === id);
-    // 못 읽은 줄이 있으면 빠진 것인지 알 수 없다
-    if (!found && view.missing > 0) continue;
+    // 못 읽은 줄이 있거나 건수가 맞지 않으면 빠진 것인지 알 수 없다
+    if (!found && (view.missing > 0 || view.mismatch)) continue;
     put(id, null);
     if (found?.issueKind === 'RETURN_HELD') held ??= found;
   }

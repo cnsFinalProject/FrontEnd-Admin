@@ -42,3 +42,9 @@ test('돈이 움직이지 않았다고 단정하지 않고, 보내지 못한 때
   assert.equal(OUTCOMES['not-accepted'].action, 'check');
   assert.ok(OUTCOMES['not-accepted'].lines.join().includes('목록에서'));
 });
+
+test('접수 안내는 목록에서 빠진 것을 돈이 돌아간 것으로 말하지 않는다', () => {
+  const text = OUTCOMES.accepted.lines.join(' ');
+  assert.ok(text.includes('빠져도 아직 처리 중일 수 있어요') && text.includes('거래에서'));
+  assert.ok(!JSON.stringify(OUTCOMES).includes('성공하면 목록에서'));
+});

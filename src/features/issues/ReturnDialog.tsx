@@ -12,7 +12,8 @@ type Props = {
   issue: Issue;
   /** 보낸 뒤의 상태(lib/returnRequests.ts). 03e 는 still-held, 아직 보내지 않았으면 null */
   state: ReturnRequest['state'] | 'still-held' | null;
-  onClose: () => void;
+  /** answered = 결과를 보고 닫음. 보내기 전에 취소했으면 false 이고 초점은 누른 버튼으로 돌아간다 */
+  onClose: (answered: boolean) => void;
   /** 결과를 확인하러 목록을 새로 본다 */
   onReload: () => void;
 };
@@ -59,7 +60,7 @@ export function ReturnDialog({ issue, state, onClose, onReload }: Props) {
     if (sending) return;
     const action = outcome && OUTCOMES[outcome].action;
     if (action === 'reload' || action === 'check') onReload();
-    else onClose();
+    else onClose(outcome !== null);
   }
 
   return (

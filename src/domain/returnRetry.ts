@@ -53,10 +53,11 @@ export type OutcomeView = {
 /**
  * 피그마 03d~03i 문구. 쓰던 연결이 끊기면 브라우저가 같은 요청을 스스로 다시 보낼 수 있다. 그때 마지막 답은 다시 보낸 요청의 것이라,
  * 「돈은 움직이지 않았어요」라고 단정하지 않고 이번 답이 뜻하는 것만 적는다(audit-failed, not-accepted).
+ * accepted 의 두 줄은 가안: trade 가 접수하는 순간 반환 보류를 확인 중(UNKNOWN)으로 바꿔 은행 답이 오기 전에도 목록에서 빠진다(12.28 손호성).
  * still-held 의 이유, forbidden, bad-reason, rejected 는 피그마에 없는 가안
  */
 export const OUTCOMES: Record<RetryOutcome, OutcomeView> = {
-  accepted: { tone: 'grn', mark: '✓', title: '재반환을 접수했어요', lines: ['돈이 돌아갔는지는 목록에서 확인해요.', '성공하면 목록에서 빠져요.'], action: 'reload' },
+  accepted: { tone: 'grn', mark: '✓', title: '재반환을 접수했어요', lines: ['목록에서 빠져도 아직 처리 중일 수 있어요.', '돈이 돌아갔는지는 거래에서 확인해 주세요.'], action: 'reload' },
   'still-held': { tone: 'red', mark: '!', title: '아직 반환 보류예요', lines: ['은행이 또 거절했거나 아직 처리하는 중일 수 있어요.', '잠시 뒤 목록을 새로 보고 확인해 주세요.'], action: 'close' },
   'audit-failed': { tone: 'red', mark: '!', title: '이번 요청은 실행하지 않았어요', lines: ['누가 왜 눌렀는지 기록하지 못했어요.', '기록이 남아야 재반환할 수 있어요.'], action: 'retry' },
   'already-done': { tone: 'gry', mark: '!', title: '이미 처리된 건이에요', lines: ['그사이 상태가 바뀌었어요.', '목록을 새로 보고 확인해 주세요.'], action: 'reload' },

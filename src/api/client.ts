@@ -50,6 +50,8 @@ export type RequestOptions = {
   auth?: boolean;
   /** false 면 401 에서 재발급하지 않고 바로 던진다(로그아웃: 로그아웃 한 번 때문에 refresh 를 바꾸지 않는다) */
   refreshOn401?: boolean;
+  /** 명세가 정한 성공 상태 하나. 다른 2xx 는 BAD_RESPONSE 로 던진다. 없으면 2xx 를 모두 성공으로 본다 */
+  okStatus?: number;
 };
 
 function buildUrl(path: string, query?: RequestOptions['query']): string {
@@ -77,7 +79,7 @@ type SendOptions = Omit<RequestOptions, 'body'> & { body?: string };
 
 /** fetch 한 번. 실패하면 언제나 ApiError 를 던진다 */
 async function send<T>(path: string, options: SendOptions, accessToken: string | null): Promise<T> {
-  const { method = 'GET', body, query, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const { method = 'GET', body, query, timeoutMs = DEFAULT_TIMEOUT_MS, okStatus } = options;
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
@@ -127,6 +129,7 @@ async function send<T>(path: string, options: SendOptions, accessToken: string |
       ...pickApiErrorExtras(payload),
     } satisfies ApiError;
   }
+  if (okStatus !== undefined && response.status !== okStatus) throw apiError('BAD_RESPONSE', '받은 내용을 읽지 못했어요.', response.status);
   return data as T;
 }
 

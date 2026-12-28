@@ -66,3 +66,12 @@ test('재반환은 실패해도 저절로 다시 보내지 않고, 결과 값을
   await assert.rejects(retryReturn(5201, '이유'), { status: 503, details: { result: 'UNKNOWN' } });
   assert.equal(calls.length, 1);
 });
+
+test('API-ADM-13: 202 가 아닌 성공 응답은 ACCEPTED 라고 적혀 있어도 접수로 보지 않는다', async () => {
+  for (const status of [200, 201]) {
+    const calls = answer(() => json(status, { status: 'ACCEPTED' }));
+    await assert.rejects(retryReturn(5201, '이유'), { code: 'BAD_RESPONSE', status });
+    assert.equal(calls.length, 1);
+    restore();
+  }
+});

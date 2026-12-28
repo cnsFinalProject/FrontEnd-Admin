@@ -92,3 +92,11 @@ test('로그아웃하거나 다시 로그인하면 지우고 늦은 답도 남�
   assert.equal(await sent, null);
   assert.equal(state(), null);
 });
+
+test('건수가 맞지 않는 목록에 없다고 빠진 것으로 보지 않는다', async () => {
+  answer(accepted);
+  await sendReturn(held, '이유');
+  markReturnSeen(id);
+  confirmReturns(list({ issues: [], total: null, mismatch: true }), startListRead());
+  assert.equal(state(), 'accepted');
+});
