@@ -9,13 +9,13 @@ import { apiError, request } from './client.ts';
 import { USE_MOCK } from './config.ts';
 import { mockCall } from './mock/index.ts';
 
-/** 값이 없으면 화면이 「—」로 보이는 자리. 명세는 null 이지만 필드가 빠져도 뜻이 바뀌지 않아 그대로 받는다 */
+/** 값이 없으면 null 로 오는 자리. 명세 공통 규칙이 「값이 없어도 필드는 빼지 않고 null」이라 필드가 빠진 것은 받지 않는다 */
 function isTextOrEmpty(value: unknown): boolean {
-  return value === null || value === undefined || typeof value === 'string';
+  return value === null || typeof value === 'string';
 }
 
 /**
- * API-ADM-03 items[] 하나. 빠지거나 타입이 다르면 화면이 「아직」, 「없음」처럼 다른 뜻으로 보이는 필드를 꼭 확인한다.
+ * API-ADM-03 items[] 하나. 명세의 필드가 모두 있어야 한다. 빠지거나 타입이 다르면 화면이 「아직」, 「없음」, 「—」처럼 다른 뜻으로 보인다.
  * 상태는 글자인지만 본다. 모르는 상태도 받은 값 그대로 보이기 때문이다(domain/member.ts)
  */
 function isSummary(value: unknown): value is AdminMemberSummary {
@@ -32,7 +32,7 @@ function isSummary(value: unknown): value is AdminMemberSummary {
 }
 
 /**
- * API-ADM-11 member.
+ * API-ADM-11 member. 여기서 더 오는 세 필드도 빠지면 받지 않는다.
  * - pinLocked: 화면은 이용 중(ACTIVE)일 때만 PIN 을 보인다. PIN 이 아직 없는 회원처럼 그 밖의 상태에서는 null 도 받는다
  * - pendingExpiresAt: 못 읽는 글은 「기한 지남」으로 보이므로 막는다. 빈 글은 null 처럼 「—」로 보인다
  * - signupStep: 모르는 값이면 화면이 받지 못했다고 보인다
