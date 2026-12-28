@@ -20,7 +20,7 @@ export function memberStatus(status: MemberStatus): { label: string; tone: Statu
 
 export const SIGNUP_STEPS = ['아이디', '약관', '본인인증', '주계좌', 'PIN'] as const;
 
-/** 회원 행은 본인인증 뒤에 생겨 실제로는 ACCOUNT 만 올 것으로 본다. TERMS, IDENTITY 는 nextStep 의 나머지 값이다 */
+/** 회원 행은 본인인증 뒤에 생겨 user 서비스는 ACCOUNT 만 준다(INT-USR-06, user-service #66). TERMS, IDENTITY 는 nextStep 의 나머지 값이다 */
 const STEP_INDEX: Record<SignupStep, number> = { TERMS: 1, IDENTITY: 2, ACCOUNT: 3 };
 
 const STEP_SENTENCE: Record<SignupStep, string> = {

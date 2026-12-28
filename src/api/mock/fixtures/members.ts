@@ -48,9 +48,15 @@ export function mockMembers(now: number = Date.now()): MockMember[] {
       status: 'PENDING', primaryAccountSet: false, signupStep: 'ACCOUNT', ...pending(now, 3 * HOUR + HOUR / 2),
     }),
     active(20301, 'stop01', '한*우', '4412', { status: 'SUSPENDED' }),
-    active(20302, 'leave01', '오*진', '9035', { status: 'WITHDRAWN', primaryAccountSet: false }),
-    // 가입 대기 7일이 지나면 user 서비스가 로그인 수단과 CI, 휴대폰 해시를 비운다. 가린 값이 모두 없을 때의 모양을 보려고 휴대폰도 비워 둔다
-    { ...active(20303, 'expired', '윤*아', '0000', { status: 'EXPIRED', primaryAccountSet: false, loginIdMasked: null, phoneMasked: null }), loginId: null },
+    // 탈퇴하면 PIN 만 지우고 가린 값과 본인인증, 주계좌는 남는다(user-service 의 탈퇴 처리와 INT-USR-06)
+    active(20302, 'leave01', '오*진', '9035', { status: 'WITHDRAWN' }),
+    // 가입 대기 7일이 지나면 user 서비스가 가린 값은 모두 null, 본인인증과 주계좌는 false 로 준다(INT-USR-06, user-service #66)
+    {
+      ...active(20303, 'expired', '', '', {
+        status: 'EXPIRED', loginIdMasked: null, nameMasked: null, phoneMasked: null, identityVerified: false, primaryAccountSet: false,
+      }),
+      loginId: null,
+    },
     // 검색은 되지만 상세에서 실패하는 회원
     active(20491, 'gone01', '강*수', '7001'),
     active(20492, 'down02', '강*미', '7002'),

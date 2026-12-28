@@ -36,8 +36,8 @@ export type AdminRefreshResponse = {
 /** 회원 상태(user 서비스 tb_mbr_m.stts_cd). 화면 이름은 domain/member.ts */
 export type MemberStatus = 'PENDING' | 'ACTIVE' | 'SUSPENDED' | 'WITHDRAWN' | 'EXPIRED';
 
-/** 가입 대기 회원이 다음에 할 단계. 명세에 값 목록이 없어 회원 API 의 nextStep 과 같다고 본 가안이다.
- * 회원은 약관과 본인인증을 마친 뒤 PENDING 으로 처음 저장되므로 ACCOUNT 만 올 것으로 본다. 실제 값은 3.8.2 에서 확인한다 */
+/** 가입 대기 회원이 다음에 할 단계. 회원은 약관과 본인인증을 마친 뒤 PENDING 으로 처음 저장되므로 user 서비스는
+ * 기한이 남은 가입 대기에 ACCOUNT 만 준다(INT-USR-06, user-service #66). TERMS, IDENTITY 는 회원 API nextStep 의 나머지 값이다 */
 export type SignupStep = 'TERMS' | 'IDENTITY' | 'ACCOUNT';
 
 /** API-ADM-03 items[]. 아이디, 이름, 휴대폰은 서버가 가린 값이고 화면은 그대로 보인다. 지워진 값은 null */
