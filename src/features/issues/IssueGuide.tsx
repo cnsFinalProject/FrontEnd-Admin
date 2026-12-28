@@ -7,7 +7,7 @@ import { Skeleton } from '../../ui/Panel.tsx';
 
 const GUIDES: { kind: IssueKind; when: string; text: string }[] = [
   { kind: 'DELAYED', when: '30분 넘으면', text: '은행 답이 없는 송금이에요. 실패가 아니고 1분마다 저절로 확인해요.' },
-  { kind: 'RETURN_HELD', when: '바로', text: '돌려주기까지 거절돼 멈췄어요. 재반환을 눌러야 돌아가요.' },
+  { kind: 'RETURN_HELD', when: '바로', text: '돌려주기까지 거절돼 멈췄어요. 재반환해도 또 거절될 수 있어요.' },
   { kind: 'BANK_MAINTENANCE_WAIT', when: '바로', text: '받는 은행이 점검이라 기다려요. 은행이 열리면 저절로 보내요.' },
   { kind: 'DOCUMENT_FAILED', when: '3번 실패하면', text: '차용증, 영수증, 완납 확인서, 증명서를 만들지 못했어요.' },
 ];

@@ -164,7 +164,7 @@ src/
   lib/session.ts                토큰 저장(sessionStorage는 이 파일만 다룸)
   lib/auditedLookup.ts          조회 기록이 남는 조회(회원, 계약, 거래)를 부르는 훅
   lib/money.ts, day.ts          금액(30만 원)과 한국 날짜 표시
-  lib/requestHandoff.ts         다른 화면에서 고른 요청번호를 주소에 남기지 않고 거래 화면에 넘김
+  lib/requestHandoff.ts         다른 화면에서 고른 요청번호나 계약 번호를 주소에 남기지 않고 거래, 계약 화면에 넘김
   domain/lookupError.ts         조회 실패 안내(07, 07b, 권한 없음)
   domain/menu.ts                메뉴 6개, 화면 번호, WBS, 피그마 노드
   ui/theme.ts                   디자인 토큰(피그마 「1219 ADMIN」 실측), CSS 변수로 넣음

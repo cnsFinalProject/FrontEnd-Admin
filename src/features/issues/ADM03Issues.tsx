@@ -2,14 +2,13 @@
 // 피그마 「1219 ADMIN」 03~03j. F-ADM-06, F-TR-23, API-ADM-06, API-ADM-13.
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
-import { getIssues } from '../../api/issues.ts';
 import otter from '../../assets/otter/pose_mag.png';
 import { ISSUE_KINDS } from '../../domain/issue.ts';
 import { countOfKind, type IssueListView } from '../../domain/issueList.ts';
 import { pageErrorView } from '../../domain/pageError.ts';
 import { clock } from '../../lib/koreanTime.ts';
 import { LIVE_QUERY } from '../../lib/liveQuery.ts';
-import { confirmReturns, getReturnRequests, markReturnSeen, startListRead, subscribeReturnRequests, type ReturnRequests } from '../../lib/returnRequests.ts';
+import { getReturnRequests, markReturnSeen, subscribeReturnRequests, unseenReturn, type ReturnRequests } from '../../lib/returnRequests.ts';
 import { useSession } from '../../lib/useSession.ts';
 import type { ApiError } from '../../types/index.ts';
 import type { Issue, IssueKind } from '../../types/operations.ts';
@@ -17,20 +16,12 @@ import { ErrorPanel } from '../../ui/ErrorPanel.tsx';
 import { Screen } from '../layout/Screen.tsx';
 import { IssueGuide } from './IssueGuide.tsx';
 import { IssueTable } from './IssueTable.tsx';
+import { readIssues, type IssuesData } from './readIssues.ts';
 import { ReturnDialog } from './ReturnDialog.tsx';
 import './issues.css';
 
 const KINDS = Object.keys(ISSUE_KINDS) as IssueKind[];
 const SOURCE_NAMES = { trade: '송금', document: '문서' } as const;
-
-/** read = 이 목록을 읽은 순서, stillHeld = 재반환했는데 이 목록에 그대로 남은 건 */
-type IssuesData = IssueListView & { read: number; stillHeld: Issue | null };
-
-async function readIssues(): Promise<IssuesData> {
-  const read = startListRead();
-  const view = await getIssues();
-  return { ...view, read, stillHeld: confirmReturns(view, read) };
-}
 
 export function ADM03Issues() {
   const query = useQuery<IssuesData, ApiError>({ queryKey: ['issues'], queryFn: readIssues, ...LIVE_QUERY });
@@ -38,10 +29,10 @@ export function ADM03Issues() {
   const [asking, setAsking] = useState<Issue | null>(null);
   /** 03e 를 닫은 목록 */
   const [closedRead, setClosedRead] = useState(0);
-  const { data, refetch } = query;
+  const { data, error, refetch } = query;
 
   // 다른 화면에 있는 동안 온 결과도 돌아오면 보인다. 확인하기 전에는 버튼이 열리지 않는다
-  const unseen = [...requests.values()].find((request) => request.state !== 'sending' && request.seenAt === null);
+  const unseen = unseenReturn(requests, data !== undefined || error !== null);
   const held = data?.stillHeld && data.read !== closedRead ? data.stillHeld : null;
   const issue = asking ?? unseen?.issue ?? held;
   const request = issue ? requests.get(issue.targetId) : undefined;

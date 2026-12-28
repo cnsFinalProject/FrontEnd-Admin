@@ -75,6 +75,15 @@ export async function sendReturn(issue: Issue, reason: string): Promise<RetryOut
   return outcome;
 }
 
+/**
+ * 답은 왔는데 운영자가 아직 확인하지 않은 재반환. 처음 목록이나 오류가 온 뒤에만 준다.
+ * 첫 조회가 진행 중일 때 「목록 새로 보기」를 누르면 새로 부르지 않고 그 조회를 그대로 써서, 확인하기 전에 시작한 목록이라 믿지 못하고 줄이 묶인다.
+ */
+export function unseenReturn(all: ReturnRequests, listSettled: boolean): ReturnRequest | undefined {
+  if (!listSettled) return undefined;
+  return [...all.values()].find((request) => request.state !== 'sending' && request.seenAt === null);
+}
+
 /** 결과 창에서 「목록 새로 보기」를 눌렀다. 이 뒤에 시작한 조회부터 믿는다 */
 export function markReturnSeen(id: number): void {
   const request = requests.get(id);
