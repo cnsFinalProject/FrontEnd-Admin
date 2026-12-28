@@ -8,10 +8,12 @@ const now = Date.parse(at) + 47 * 60_000;
 const view = (over: Record<string, unknown>) =>
   transferView({ requestNo: 'T-1', kind: 'REPAY', amount: 30_000, status: 'FAILED', failureCode: null, requestedAt: at, completedAt: null, ...over } as AdminTransfer, now);
 
-test('확인 중은 실패가 아니라고 말하고 몇 분째인지 보인다', () => {
+test('확인 중은 실패가 아니라고 말하고 몇 분째인지 보인다. 반환 보류일 때 거짓이 되는 말은 하지 않는다', () => {
   const got = view({ status: 'CONFIRMING' });
-  assert.deepEqual([got.label, got.tone, got.summary, got.failure], ['확인 중', 'blue', '47분째 확인하고 있어요', null]);
+  assert.deepEqual([got.label, got.tone, got.summary, got.failure], ['확인 중', 'blue', '47분째 확인 중이에요', null]);
   assert.match(got.headline, /실패가 아니에요/);
+  assert.doesNotMatch([got.headline, ...got.lines].join(' '), /저절로|1분마다|은행 답을 기다려요/);
+  assert.match(got.lines.join(' '), /반환 보류일 수 있어요/);
 });
 
 test('지난 시간: 1분 전과 어긋난 시계는 빈 글', () => {

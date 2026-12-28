@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AdminContract, AdminContractDetailResponse, AdminInstallment, AdminRepayment, ContractStatus } from '../types/lookups.ts';
-import { contractStatus, contractSummary, disburseView, installmentStatus, listTitle, methodText, openRequestText, splitText, STATUS_OPTIONS, versionText } from './contract.ts';
+import { contractStatus, contractSummary, disburseView, installmentStatus, listTitle, methodText, noInstallments, openRequestText, splitText, STATUS_OPTIONS, versionText } from './contract.ts';
 
 const repayment = (over: Partial<AdminRepayment> = {}): AdminRepayment => ({
   principal: 300_000, paid: 100_000, remaining: 200_000, disbursedAt: '2026-10-19T02:05:00Z', disburseRequestNo: 'T-1', installments: [], ...over,
@@ -51,6 +51,23 @@ test('도착은 확정된 시각이 있을 때만 말한다', () => {
   assert.equal(disburseView('CANCELLED', repayment({ disbursedAt: null })).label, '도착 안 함');
   assert.match(summary('DISBURSING', repayment({ disbursedAt: null })), /아직 도착하지 않았어요/);
   assert.equal(summary('DISBURSING', repayment()), '대여 송금이 도착했어요');
+});
+
+test('보내는 중인데 송금 서비스가 답하지 않으면 도착 여부를 말하지 않는다', () => {
+  assert.equal(summary('DISBURSING', null), '대여 송금 상태를 불러오지 못했어요. 도착했는지 아직 알 수 없어요');
+  assert.match(summary('DISBURSING', repayment({ disbursedAt: null })), /거래에서 지금 상태를 봐요/);
+  const noNumber = repayment({ disbursedAt: null, disburseRequestNo: null });
+  assert.equal(summary('DISBURSING', noNumber), '대여 송금이 아직 도착하지 않았어요.');
+  assert.equal(disburseView('DISBURSING', noNumber).note, '요청번호를 받지 못했어요');
+});
+
+test('송금이 도착했거나 상환이 시작됐으면 빈 회차를 「송금이 끝나면 생겨요」라고 말하지 않는다', () => {
+  const before = repayment({ disbursedAt: null });
+  for (const got of [noInstallments('DISBURSING', repayment()), noInstallments('REPAYING', repayment()), noInstallments('REPAYING', before), noInstallments('COMPLETED', before)]) {
+    assert.deepEqual([got.title, got.missing], ['회차를 받지 못했어요', true]);
+  }
+  assert.match(noInstallments('DISBURSING', before).line, /끝나면 회차가 생겨요/);
+  assert.equal(noInstallments('CANCELLED', before).title, '회차가 없어요');
 });
 
 test('버전, 체결 방식, 열린 요청, 회차 수', () => {

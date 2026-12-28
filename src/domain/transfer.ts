@@ -65,11 +65,13 @@ export function transferView({ status, kind, failureCode, requestedAt }: AdminTr
     case 'REQUESTED':
       return { ...base, summary: '보내고 있어요', headline: '돈을 보내고 있어요', lines: ['은행 점검을 기다릴 때도 이 상태예요.'] };
     case 'CONFIRMING':
+      // 「코드 정의」 30행: 앱에는 반환 보류(RETURN_HELD)도 CONFIRMING 으로 준다. 관리자 응답(API-ADM-05)이 무엇을 주는지는 정해져 있지 않다(3.8.2).
+      // 반환 보류는 은행이 이미 거절했고 저절로 다시 하지 않으므로, 피그마 06b 의 「은행 답을 기다려요」, 「1분마다 저절로」를 단정하지 않는다
       return {
         ...base,
-        summary: `${elapsedText(requestedAt, now)} 확인하고 있어요`.trim(),
-        headline: '실패가 아니에요. 은행 답을 기다려요',
-        lines: ['1분마다 저절로 다시 확인해요. 같은 돈을 두 번 보내지 않아요.'],
+        summary: `${elapsedText(requestedAt, now)} 확인 중이에요`.trim(),
+        headline: '실패가 아니에요. 아직 끝나지 않았어요',
+        lines: ['은행 답을 기다리거나 반환 보류일 수 있어요. 반환 보류는 이상 건에서 확인해요.'],
       };
     case 'COMPLETED':
       return { ...base, summary: '돈이 도착했어요', headline: '돈이 도착했어요', lines: [] };

@@ -15,8 +15,8 @@ const STATUS: Record<ContractStatus, { label: string; tone: StatusTone; sentence
   DISBURSING: { label: '보내는 중', tone: 'blue', sentence: '' },
   REPAYING: { label: '상환 중', tone: 'grn', sentence: '약속한 돈을 갚고 있어요' },
   COMPLETED: { label: '완납', tone: 'grn', sentence: '모두 갚았어요' },
-  CANCELLED: { label: '취소됨', tone: 'gry', sentence: '송금 전에 취소됐어요' },
-  ENDED: { label: '협상 종료', tone: 'gry', sentence: '서명 전에 끝났어요' },
+  CANCELLED: { label: '취소됨', tone: 'gry', sentence: '대여 송금이 끝나기 전에 취소됐어요' },
+  ENDED: { label: '협상 종료', tone: 'gry', sentence: '체결되기 전에 끝났어요' },
 };
 
 /** 모르는 상태가 오면 아는 상태로 바꾸지 않고 받은 값을 그대로 보인다 */
@@ -72,9 +72,10 @@ function progress(items: AdminInstallment[]): { strong: string; rest: string } {
 /** 제목 아래 한 줄. strong 은 굵게 보인다. 두 글 사이 빈칸도 여기서 넣는다 */
 export function contractSummary({ contract, repayment }: AdminContractDetailResponse): { strong: string; rest: string } {
   if (contract.status === 'DISBURSING') {
-    return repayment?.disbursedAt
-      ? { strong: '', rest: '대여 송금이 도착했어요' }
-      : { strong: '대여 송금이 아직 도착하지 않았어요.', rest: ' 거래에서 지금 상태를 봐요' };
+    // 송금 서비스가 답하지 않은 것을 「도착하지 않았다」로 말하지 않는다
+    if (!repayment) return { strong: '대여 송금 상태를 불러오지 못했어요.', rest: ' 도착했는지 아직 알 수 없어요' };
+    if (repayment.disbursedAt) return { strong: '', rest: '대여 송금이 도착했어요' };
+    return { strong: '대여 송금이 아직 도착하지 않았어요.', rest: repayment.disburseRequestNo ? ' 거래에서 지금 상태를 봐요' : '' };
   }
   if (contract.status === 'REPAYING' && repayment?.installments.length) {
     const overdue = repayment.installments.filter((item) => item.status === 'OVERDUE').length;
@@ -99,9 +100,22 @@ export function disburseView(status: ContractStatus, repayment: AdminRepayment):
       ? { label: '도착 안 함', tone: 'gry', time: null, note: '상태는 거래에서 봐요' }
       : { label: '보내지 않음', tone: 'gry', time: null, note: '보낸 돈 없이 끝났어요' };
   }
-  if (repayment.disburseRequestNo || status === 'DISBURSING') return { label: '도착 전', tone: 'blue', time: null, note: '상태는 거래에서 봐요' };
+  if (repayment.disburseRequestNo) return { label: '도착 전', tone: 'blue', time: null, note: '상태는 거래에서 봐요' };
+  if (status === 'DISBURSING') return { label: '도착 전', tone: 'blue', time: null, note: '요청번호를 받지 못했어요' };
   if (status === 'REPAYING' || status === 'COMPLETED') return { label: '확인 필요', tone: 'gry', time: null, note: '송금 완료 시각을 받지 못했어요' };
   return { label: '보내기 전', tone: 'gry', time: null, note: '아직 보낸 돈이 없어요' };
+}
+
+/** 회차가 빈 목록일 때. 송금이 도착했거나 상환이 시작됐는데 비어 있으면 「송금이 끝나면 생겨요」라고 말하지 않는다 */
+export function noInstallments(status: ContractStatus, repayment: AdminRepayment): { title: string; line: string; missing: boolean } {
+  if (repayment.disbursedAt) {
+    return { title: '회차를 받지 못했어요', line: '대여 송금은 도착했는데 회차가 비어 있어요. 잠시 뒤 다시 불러와 주세요.', missing: true };
+  }
+  if (status === 'REPAYING' || status === 'COMPLETED') {
+    return { title: '회차를 받지 못했어요', line: '상환이 시작된 계약인데 회차가 비어 있어요. 잠시 뒤 다시 불러와 주세요.', missing: true };
+  }
+  if (isClosed(status)) return { title: '회차가 없어요', line: '대여 송금이 도착하기 전에 끝난 계약이에요.', missing: false };
+  return { title: '아직 회차가 없어요', line: '대여 송금이 끝나면 회차가 생겨요.', missing: false };
 }
 
 /** 회차 수는 송금이 끝나야 온다 */

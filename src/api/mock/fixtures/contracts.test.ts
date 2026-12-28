@@ -38,5 +38,6 @@ test('목업 상세: 이름은 가린 값만, 회차 합계는 약속한 돈과 
   }
   assert.equal(new Set(mockContracts().map(({ contract }) => contract.contractId)).size, mockContracts().length);
   assert.throws(() => mockGetContract(1), { code: 'CONTRACT_NOT_FOUND', status: 404 });
-  assert.deepEqual(mockGetContract(6071).unavailable, ['trade']);
+  for (const id of [6071, 6076]) assert.deepEqual(mockGetContract(id).unavailable, ['trade']);
+  assert.equal(mockGetContract(6076).contract.status, 'DISBURSING');
 });

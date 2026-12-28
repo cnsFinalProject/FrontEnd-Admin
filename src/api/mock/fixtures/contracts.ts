@@ -129,6 +129,12 @@ const CONTRACTS: MockContract[] = [
   { contract: contract(6073, 'L-20261217-0073', 'REPAYING', '2026-12-17 09:20', { concludedAt: kst('2026-12-17 09:55') }), repayment: null },
   { contract: contract(6074, 'L-20261217-0074', 'REPAYING', '2026-12-17 09:30', { concludedAt: kst('2026-12-17 10:05') }), repayment: null },
   { contract: contract(6075, 'L-20261217-0075', 'REPAYING', '2026-12-17 09:40', { concludedAt: kst('2026-12-17 10:15') }), repayment: null },
+  // 보내는 중인데 송금 서비스가 답하지 않음, 송금은 도착했는데 회차가 비어 있음
+  { contract: contract(6076, 'L-20261217-0076', 'DISBURSING', '2026-12-17 09:50', { concludedAt: kst('2026-12-17 10:20'), disbursingAt: kst('2026-12-17 10:25') }), repayment: null },
+  {
+    contract: contract(6077, 'L-20261217-0077', 'REPAYING', '2026-12-17 09:55', { concludedAt: kst('2026-12-17 10:30') }),
+    repayment: { principal: 300_000, paid: 0, remaining: 300_000, disbursedAt: kst('2026-12-17 10:40'), disburseRequestNo: 'T-20261217-0031', installments: [] },
+  },
   ...filler('COMPLETED', 23),
   ...filler('CANCELLED', 22),
 ];

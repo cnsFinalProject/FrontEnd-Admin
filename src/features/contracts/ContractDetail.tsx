@@ -1,7 +1,7 @@
 // 05b 계약 상세(상환 중), 05c 계약 상세(보내는 중) · 주인: 진성민
 // 금액, 회차, 송금 상태는 보이고 이름은 서버가 가린 값만 보인다. 원문, 서명, PDF, 끝난 이유는 받지도 보이지도 않는다(F-ADM-04).
 import type { ReactNode } from 'react';
-import { contractStatus, contractSummary, disburseView, installmentStatus, isClosed, methodText, openRequestText, splitText, versionText } from '../../domain/contract.ts';
+import { contractStatus, contractSummary, disburseView, installmentStatus, methodText, noInstallments, openRequestText, splitText, versionText } from '../../domain/contract.ts';
 import { formatDay, formatKstDay } from '../../lib/day.ts';
 import { EMPTY, formatKst, orEmpty } from '../../lib/format.ts';
 import { formatWon, wonParts } from '../../lib/money.ts';
@@ -154,7 +154,7 @@ function Disburse({ data, onOpenTransfer }: Pick<Props, 'data' | 'onOpenTransfer
 const HEADS = ['회차', '상환일', '금액', '갚은 날', '상태', '최근 요청번호'];
 
 function Installments({ data, onRetry, onOpenTransfer }: Omit<Props, 'onBack'>) {
-  const items = data?.repayment?.installments;
+  const repayment = data?.repayment;
   return (
     <Panel title="회차" side="지금 쓰는 회차만 보여요" className="contract__installments">
       {!data ? (
@@ -163,46 +163,59 @@ function Installments({ data, onRetry, onOpenTransfer }: Omit<Props, 'onBack'>) 
             <Skeleton key={i} width="100%" height={36} />
           ))}
         </div>
-      ) : !items ? (
+      ) : !repayment ? (
         <div className="contract__notice is-red" role="alert">
           <h3>회차와 송금을 불러오지 못했어요</h3>
           <p>송금 서비스가 답하지 않아요. 회차가 없는 것과는 달라요.</p>
-          <button
-            type="button"
-            className="contract__button contract__retry"
-            onClick={(event) => !isRepeatClick(event) && onRetry()}
-            onKeyDown={(event) => isHeldEnter(event) && event.preventDefault()}
-          >
-            다시 불러오기
-          </button>
+          <RetryButton onRetry={onRetry} />
         </div>
-      ) : items.length === 0 ? (
-        <div className="contract__notice">
-          <h3>{isClosed(data.contract.status) ? '회차가 없어요' : '아직 회차가 없어요'}</h3>
-          <p>{isClosed(data.contract.status) ? '대여 송금이 도착하기 전에 끝난 계약이에요.' : '대여 송금이 끝나면 회차가 생겨요.'}</p>
-        </div>
+      ) : repayment.installments.length === 0 ? (
+        <NoInstallments {...noInstallments(data.contract.status, repayment)} onRetry={onRetry} />
       ) : (
         <>
-        <table className="installments">
-          <thead>
-            <tr>
-              {HEADS.map((name) => (
-                <th key={name} scope="col">
-                  {name}
-                </th>
+          <table className="installments">
+            <thead>
+              <tr>
+                {HEADS.map((name) => (
+                  <th key={name} scope="col">
+                    {name}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {repayment.installments.map((item) => (
+                <InstallmentRow key={item.label} item={item} onOpenTransfer={onOpenTransfer} />
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <InstallmentRow key={item.label} item={item} onOpenTransfer={onOpenTransfer} />
-            ))}
-          </tbody>
-        </table>
-        {items.some((item) => item.requestNo) ? <p className="contract__guide">요청번호를 누르면 거래 조회로 가요</p> : null}
+            </tbody>
+          </table>
+          {repayment.installments.some((item) => item.requestNo) ? <p className="contract__guide">요청번호를 누르면 거래 조회로 가요</p> : null}
         </>
       )}
     </Panel>
+  );
+}
+
+function RetryButton({ onRetry }: Pick<Props, 'onRetry'>) {
+  return (
+    <button
+      type="button"
+      className="contract__button contract__retry"
+      onClick={(event) => !isRepeatClick(event) && onRetry()}
+      onKeyDown={(event) => isHeldEnter(event) && event.preventDefault()}
+    >
+      다시 불러오기
+    </button>
+  );
+}
+
+function NoInstallments({ title, line, missing, onRetry }: ReturnType<typeof noInstallments> & Pick<Props, 'onRetry'>) {
+  return (
+    <div className={`contract__notice${missing ? ' is-red' : ''}`}>
+      <h3>{title}</h3>
+      <p>{line}</p>
+      {missing ? <RetryButton onRetry={onRetry} /> : null}
+    </div>
   );
 }
 
