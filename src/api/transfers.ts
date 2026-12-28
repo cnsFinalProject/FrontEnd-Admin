@@ -25,7 +25,7 @@ function isTransfer(value: unknown): value is AdminTransfer {
   );
 }
 
-/** API-ADM-05. 없는 번호면 404 TRANSFER_NOT_FOUND. 찾은 번호와 다른 거래가 오면 보여 주지 않는다 */
+/** API-ADM-05. 없는 번호면 404 TRANSFER_NOT_FOUND. 찾은 번호와 다른 거래가 오면 보여 주지 않는다(대소문자는 가리지 않음. contracts.ts 의 isWanted 와 같다) */
 export async function getTransfer(requestNo: string): Promise<AdminTransfer> {
   const result = USE_MOCK
     ? await import('./mock/fixtures/transfers.ts').then(({ mockGetTransfer, mockTransferDelay }) =>
@@ -33,7 +33,7 @@ export async function getTransfer(requestNo: string): Promise<AdminTransfer> {
       )
     : await request<AdminTransferResponse>('/admin/transfers', { query: { requestNo } });
   const transfer: unknown = result?.transfer;
-  if (!isTransfer(transfer) || transfer.requestNo !== requestNo) {
+  if (!isTransfer(transfer) || transfer.requestNo.toUpperCase() !== requestNo.toUpperCase()) {
     throw apiError('BAD_RESPONSE', '받은 내용을 읽지 못했어요.', 200);
   }
   return transfer;

@@ -118,12 +118,12 @@ export function ContractList(props: Props) {
             <p>문서번호를 누르면 계약 상세로 가요</p>
             {moreError ? (
               <p className="contracts__more-error" role="alert">
-                {moreError.title}. {moreError.lines.join(' ')}
+                {moreError.title}. {moreError.action === 'search' ? '처음부터 다시 찾아 주세요.' : moreError.lines.join(' ')}
               </p>
             ) : null}
             {data?.nextCursor || moreError ? (
               <button type="button" className="contracts__more" onClick={(event) => !isRepeatClick(event) && props.onMore()} onKeyDown={stopHeldEnter}>
-                {moreError ? '다시 불러오기' : '더 보기'}
+                {!moreError ? '더 보기' : moreError.action === 'search' ? '처음부터 다시 찾기' : '다시 불러오기'}
               </button>
             ) : null}
             {data ? (
