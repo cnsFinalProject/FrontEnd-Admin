@@ -57,6 +57,14 @@ npm run dev
 | `retry-unknown`, `retry-timeout` | 접수됐는지 모름(03i) |
 | `retry-forbid` | 권한 없음 |
 
+**서비스 상태(4.7.9)** 는 `/services`다. `mixed`(08b), `late`, `unknown`(08d), `slow`, `down`, `forbid`, `offline`, `expire`를 같이 쓴다. 그래프는 자리와 Grafana 링크만 있고, 목업의 링크는 열리지 않는 예시 주소다.
+
+| `?mock=` | 화면 |
+| --- | --- |
+| `nografana` | Grafana가 답하지 않음(08c) |
+| `nolink` | Grafana 설정이 없어 링크도 없음 |
+| `stale` | 처음 한 번만 답하고 그 뒤로 실패. 90초 뒤 모두 확인 전 |
+
 ## 스크립트
 
 | 명령 | 하는 일 |
@@ -111,7 +119,7 @@ src/
   features/members/             04 회원 조회(ADM04Members)
   features/overview/            02 운영 현황(ADM02Overview)
   features/issues/              03 이상 건(ADM03Issues), 재반환 창(ReturnDialog)
-  features/services/            서비스 상태를 30초마다 받는 훅
+  features/services/            08 서비스 상태(ADM08Services), 30초마다 받는 훅
   features/placeholder/         화면 자리(4.7.3~4.7.9에서 바꿈)
   api/client.ts                 fetch 래퍼, 401 자동 갱신
   api/auth.ts                   로그인, 로그아웃(API-ADM-01, 10)

@@ -35,16 +35,40 @@ function hasServiceFields(value: unknown): value is AdminServicesHealthResponse[
   return typeof v.name === 'string' && typeof v.status === 'string' && (v.responseMs === null || typeof v.responseMs === 'number') && time(v.checkedAt) && time(v.since);
 }
 
+/** 그래프 자리. ready = 끼워 넣을 주소를 받음, down = Grafana 가 답하지 않음, none = 설정이 없음 */
+export type GraphView = { state: 'ready' | 'down' | 'none'; linkUrl: string | null };
+
 export type HealthView = {
   services: ServiceView[];
+  graph: GraphView;
   /** 가장 최근에 확인한 시각. 하나도 확인하지 못했으면 null */
   checkedAt: string | null;
 };
 
+/** http, https 가 아닌 주소는 링크로 쓰지 않는다 */
+function webUrl(value: string): string | null {
+  return /^https?:\/\//i.test(value) ? value : null;
+}
+
+/**
+ * 끼워 넣을 주소(embedUrl)에는 15분짜리 토큰이 있다. 이번 화면은 그래프를 끼워 넣지 않으므로 받았는지만 보고 주소는 남기지 않는다.
+ * 약속한 모양이 아니면 undefined
+ */
+function readGraph(value: unknown): GraphView | undefined {
+  if (value === null) return { state: 'none', linkUrl: null };
+  if (typeof value !== 'object') return undefined;
+  const { embedUrl, expiresAt, linkUrl } = value as Record<string, unknown>;
+  if (typeof linkUrl !== 'string') return undefined;
+  if (embedUrl === null && expiresAt === null) return { state: 'down', linkUrl: webUrl(linkUrl) };
+  return typeof embedUrl === 'string' && isTime(expiresAt) ? { state: 'ready', linkUrl: webUrl(linkUrl) } : undefined;
+}
+
 /** API-ADM-08 응답을 여덟 곳의 화면 값으로. 약속한 모양이 아니면 null */
 export function readHealth(raw: unknown): HealthView | null {
-  const { services: list, asOf } = (raw ?? {}) as Partial<AdminServicesHealthResponse>;
+  const { services: list, asOf, grafana } = (raw ?? {}) as Partial<AdminServicesHealthResponse>;
   if (!isTime(asOf) || !Array.isArray(list) || !list.every(hasServiceFields)) return null;
+  const graph = readGraph(grafana);
+  if (!graph) return null;
   let checkedAt: string | null = null;
   const services = SERVICES.map(({ name, label }): ServiceView => {
     const item = list.find((s) => s.name === name);
@@ -54,7 +78,7 @@ export function readHealth(raw: unknown): HealthView | null {
     const answered = status === 'UP' || status === 'SLOW';
     return { name, label, status, responseMs: answered ? (item?.responseMs ?? null) : null };
   });
-  return { services, checkedAt };
+  return { services, graph, checkedAt };
 }
 
 /** 마지막으로 받은 지 이만큼 지나도록 새로 받지 못하면 모두 확인 전으로 본다(코드 정의 ServiceStatus 의 90초) */
@@ -81,4 +105,14 @@ export function healthLine(services: readonly ServiceView[]): HealthLine {
       ? items.map((s) => s.label).join(', ')
       : bad.map((group) => `${SERVICE_STATUS[group.status].label} ${group.items.map((s) => s.label).join(', ')}`).join(' / ');
   return { tone: SERVICE_STATUS[status].tone, text: `서비스 ${total}개 중 ${items.length}개가 ${ending}`, names };
+}
+
+/** 08 「지금 상태」 옆 요약. 무거운 것부터, 모두 확인 전이면 한 문장 */
+export function healthSummary(services: readonly ServiceView[]): { tone: StatusTone; text: string }[] {
+  const count = (status: ServiceStatus) => services.filter((s) => s.status === status).length;
+  if (count('UP') === services.length) return [{ tone: 'grn', text: '모두 정상' }];
+  if (count('UNKNOWN') === services.length) return [{ tone: 'gry', text: '아직 확인하지 못했어요' }];
+  return (['DOWN', 'SLOW', 'UNKNOWN'] as const)
+    .filter((status) => count(status) > 0)
+    .map((status) => ({ tone: SERVICE_STATUS[status].tone, text: `${count(status)}개 ${SERVICE_STATUS[status].label}` }));
 }

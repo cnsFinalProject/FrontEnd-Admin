@@ -66,4 +66,6 @@ export type ServiceHealth = {
 export type AdminServicesHealthResponse = {
   services: ServiceHealth[];
   asOf: string;
+  /** Grafana 가 답하지 않으면 embedUrl 과 expiresAt 이 null, 설정이 없으면 grafana 가 null */
+  grafana: { embedUrl: string | null; expiresAt: string | null; linkUrl: string } | null;
 };

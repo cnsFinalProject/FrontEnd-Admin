@@ -23,6 +23,8 @@ export const colors = {
   panelTint: '#E4E8D3',
   /** 연두 판 아래 두께 */
   panelTintShade: '#BEC3A6',
+  /** 구성도 연결선(08) */
+  wire: '#9AA17F',
   /** 연두 판 위 작은 칸 아래 두께 */
   rowShade: '#D3D7BF',
 

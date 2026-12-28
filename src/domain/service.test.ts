@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mockServicesHealth } from '../api/mock/fixtures/services.ts';
-import { healthLine, readHealth, settleHealth, STALE_AFTER_MS } from './service.ts';
+import { healthLine, healthSummary, readHealth, settleHealth, STALE_AFTER_MS } from './service.ts';
 
 const NOW = Date.parse('2026-12-19T05:32:00Z');
 const view = (scenario = '') => readHealth(mockServicesHealth(scenario, NOW))!;
@@ -37,6 +37,27 @@ test('새로 받지 못한 지 90초가 되면 옛 정상을 확인 전으로 �
   assert.equal(settleHealth(up, NOW, null), up);
   assert.equal(settleHealth(up, NOW, NOW + STALE_AFTER_MS - 1), up);
   assert.ok(settleHealth(up, NOW, NOW + STALE_AFTER_MS).services.every((s) => s.status === 'UNKNOWN' && s.responseMs === null));
+});
+
+test('08 요약은 무거운 것부터 말한다', () => {
+  const text = (scenario: string) => healthSummary(view(scenario).services).map((part) => part.text).join(', ');
+  assert.deepEqual(['', 'mixed', 'unknown'].map(text), ['모두 정상', '1개 응답 없음, 1개 느림', '아직 확인하지 못했어요']);
+});
+
+test('그래프 자리: 받음, Grafana 무응답, 설정 없음을 나누고 토큰이 든 주소는 남기지 않는다', () => {
+  const linkUrl = 'https://grafana.example.com/d/baroborrow';
+  assert.deepEqual(view().graph, { state: 'ready', linkUrl });
+  assert.deepEqual(view('nografana').graph, { state: 'down', linkUrl });
+  assert.deepEqual(view('nolink').graph, { state: 'none', linkUrl: null });
+  assert.ok(!JSON.stringify(view()).includes('/embed/'));
+});
+
+test('grafana 가 빠지거나 모양이 다르면 null, 웹 주소가 아니면 링크를 만들지 않는다', () => {
+  const raw = mockServicesHealth('', NOW);
+  for (const grafana of [undefined, 'x', {}, { ...raw.grafana, linkUrl: undefined }, { ...raw.grafana, expiresAt: null }]) {
+    assert.equal(readHealth({ ...raw, grafana }), null);
+  }
+  assert.equal(readHealth({ ...raw, grafana: { ...raw.grafana, linkUrl: 'javascript:alert(1)' } })?.graph.linkUrl, null);
 });
 
 test('확인한 시각이 하나도 없으면 null, 약속한 모양이 아니면 null', () => {
