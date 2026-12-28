@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mockIssueList } from '../api/mock/fixtures/issues.ts';
+import { countOfGroup, countOfKind, readIssueList } from './issueList.ts';
+
+const NOW = Date.parse('2026-12-19T05:32:00Z');
+const raw = (scenario = '') => mockIssueList(scenario, NOW);
+
+test('오래된 것부터 보이고, 운영 현황과 같은 건수를 센다(확정 42)', () => {
+  const data = raw();
+  const view = readIssueList({ ...data, items: [...data.items].reverse() })!;
+  assert.deepEqual(view.issues.map((i) => i.targetId), [7018, 5201, 5412, 5388, 5431]);
+  assert.deepEqual([view.total, countOfGroup(view, 'delayed'), countOfGroup(view, 'failed')], [5, 3, 2]);
+});
+
+test('답하지 않은 서비스의 종류는 0건이 아니라 모름이다', () => {
+  const trade = readIssueList(raw('trade'))!;
+  assert.deepEqual([countOfKind(trade, 'DELAYED'), countOfKind(trade, 'DOCUMENT_FAILED')], [null, 1]);
+  assert.deepEqual([trade.total, countOfGroup(trade, 'delayed'), countOfGroup(trade, 'failed')], [null, null, null]);
+  const document = readIssueList(raw('document'))!;
+  assert.deepEqual([countOfGroup(document, 'delayed'), countOfGroup(document, 'failed')], [3, null]);
+  // 받은 건이 하나도 없어도 「0건」이라고 하지 않는다
+  assert.equal(readIssueList(raw('all'))!.total, null);
+  assert.equal(readIssueList(raw('empty'))!.total, 0);
+});
+
+test('센 건수보다 적게 받거나 모르는 종류가 있으면 전체 건수를 말하지 않는다', () => {
+  const data = raw();
+  assert.deepEqual([readIssueList({ ...data, totalCount: 7 })!.total, readIssueList({ ...data, totalCount: 7 })!.missing], [null, 2]);
+  const view = readIssueList({ ...data, items: [{ ...data.items[0], issueKind: 'NEW_KIND' }, ...data.items.slice(1)] })!;
+  assert.deepEqual([view.issues.length, view.total, view.missing], [4, null, 1]);
+});
+
+test('명세의 필드가 하나라도 빠지면 null(BAD_RESPONSE)', () => {
+  const data = raw();
+  for (const key of Object.keys(data)) assert.equal(readIssueList({ ...data, [key]: undefined }), null, key);
+  for (const key of Object.keys(data.items[1])) {
+    assert.equal(readIssueList({ ...data, items: [{ ...data.items[1], [key]: undefined }] }), null, key);
+  }
+  for (const bad of [null, '', []]) assert.equal(readIssueList(bad), null);
+});

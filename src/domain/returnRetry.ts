@@ -1,0 +1,64 @@
+// 재반환 규칙 · 주인: 진성민
+// F-TR-23, API-ADM-13. 돈이 움직이는 하나뿐인 버튼이다.
+// 받아들여졌는지 확실하지 않은 답은 모두 「모름」으로 본다. 됐다고도, 안 됐다고도 말하지 않는다.
+
+import type { ApiError, OperatorRole } from '../types/index.ts';
+import type { Issue } from '../types/operations.ts';
+
+export const REASON_MAX = 200;
+
+/** 앞뒤 빈칸을 지운 이유. 비었거나 200자를 넘으면 null */
+export function readReason(input: string): string | null {
+  const reason = input.trim();
+  return reason.length >= 1 && reason.length <= REASON_MAX ? reason : null;
+}
+
+/** 반환 보류 송금에만, ADMIN 에게만(확정 13). 서버도 역할과 상태를 다시 본다 */
+export function canRetryReturn(role: OperatorRole | undefined, issue: Pick<Issue, 'issueKind'>): boolean {
+  return role === 'ADMIN' && issue.issueKind === 'RETURN_HELD';
+}
+
+export type RetryOutcome =
+  | 'accepted'
+  /** 새로 불러온 목록에도 반환 보류로 남아 있음(03e) */
+  | 'still-held'
+  | 'audit-failed'
+  | 'already-done'
+  | 'not-accepted'
+  | 'unknown'
+  | 'forbidden'
+  | 'bad-reason'
+  | 'rejected';
+
+export function retryOutcome(error: ApiError): RetryOutcome {
+  if (error.code === 'AUDIT_LOG_FAILED') return 'audit-failed';
+  if (error.code === 'UPSTREAM_UNAVAILABLE' && error.details?.result === 'NOT_ACCEPTED') return 'not-accepted';
+  if (error.status === 409) return 'already-done';
+  if (error.status === 403) return 'forbidden';
+  if (error.status === 400) return 'bad-reason';
+  // 시간 초과로 끝난 408 을 뺀 4xx 는 서버가 실행 전에 거절한 것이다
+  if (error.status > 400 && error.status < 500 && error.status !== 408) return 'rejected';
+  return 'unknown';
+}
+
+export type OutcomeView = {
+  tone: 'grn' | 'red' | 'gry' | 'yel';
+  mark: '✓' | '!' | '?';
+  title: string;
+  lines: string[];
+  /** reload = 목록 새로 보기, retry = 닫기와 다시 하기, close = 확인 */
+  action: 'reload' | 'retry' | 'close';
+};
+
+/** 피그마 03d~03i 문구. still-held 의 이유, forbidden, bad-reason, rejected 는 피그마에 없는 가안 */
+export const OUTCOMES: Record<RetryOutcome, OutcomeView> = {
+  accepted: { tone: 'grn', mark: '✓', title: '재반환을 접수했어요', lines: ['돈이 돌아갔는지는 목록에서 확인해요.', '성공하면 목록에서 빠져요.'], action: 'reload' },
+  'still-held': { tone: 'red', mark: '!', title: '아직 반환 보류예요', lines: ['은행이 또 거절했거나 아직 처리하는 중일 수 있어요.', '잠시 뒤 목록을 새로 보고 확인해 주세요.'], action: 'close' },
+  'audit-failed': { tone: 'red', mark: '!', title: '재반환하지 않았어요', lines: ['누가 왜 눌렀는지 기록하지 못했어요.', '돈은 움직이지 않았어요.'], action: 'retry' },
+  'already-done': { tone: 'gry', mark: '!', title: '이미 처리된 건이에요', lines: ['그사이 상태가 바뀌었어요.', '목록을 새로 보고 확인해 주세요.'], action: 'reload' },
+  'not-accepted': { tone: 'red', mark: '!', title: '재반환을 보내지 못했어요', lines: ['송금 서비스가 지금은 받을 수 없다고 답했어요.', '돈은 움직이지 않았어요. 누른 기록은 남았어요.'], action: 'retry' },
+  unknown: { tone: 'yel', mark: '?', title: '접수됐는지 아직 몰라요', lines: ['송금 서비스가 제때 답하지 않았어요.', '돈이 움직였을 수도 있으니 다시 누르기 전에', '목록에서 지금 상태를 먼저 확인해 주세요.'], action: 'reload' },
+  forbidden: { tone: 'red', mark: '!', title: '재반환할 권한이 없어요', lines: ['ADMIN만 재반환할 수 있어요.'], action: 'close' },
+  'bad-reason': { tone: 'red', mark: '!', title: '재반환하지 못했어요', lines: ['이유를 확인하고 다시 해 주세요.'], action: 'retry' },
+  rejected: { tone: 'red', mark: '!', title: '재반환하지 못했어요', lines: ['목록을 새로 보고 확인해 주세요.'], action: 'reload' },
+};

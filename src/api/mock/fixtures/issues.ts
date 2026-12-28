@@ -1,6 +1,12 @@
 // 처리 이상 건 목업 데이터 · 주인: 진성민
 // 모두 지어낸 건이다. 번호와 이유는 피그마 03 의 예시이고, 언제 열어도 지난 시간이 같게 지금 시각에서 계산한다.
-import type { Issue } from '../../../types/operations.ts';
+import { ISSUE_KINDS } from '../../../domain/issue.ts';
+import { getSession } from '../../../lib/session.ts';
+import type { AdminIssueListResponse, Issue, ReturnRetryResponse } from '../../../types/operations.ts';
+import { mockFail } from '../index.ts';
+import { currentScenario, downServices, failIfAsked } from './scenario.ts';
+
+export { mockDelay } from './scenario.ts';
 
 const MINUTE = 60;
 
@@ -21,8 +27,11 @@ const STATUS: Record<Issue['issueKind'], string> = {
   DOCUMENT_FAILED: 'FAILED',
 };
 
+/** 재반환해서 목록에서 빠진 송금. 새로 고치면 처음으로 돌아간다 */
+const returned = new Set<number>();
+
 export function mockIssues(now: number = Date.now()): Issue[] {
-  return SEEDS.map(({ no, minutes, ...seed }) => {
+  return SEEDS.filter((seed) => !returned.has(seed.targetId)).map(({ no, minutes, ...seed }) => {
     const document = seed.type === 'DOCUMENT';
     return {
       ...seed,
@@ -35,4 +44,27 @@ export function mockIssues(now: number = Date.now()): Issue[] {
       elapsedSeconds: minutes * MINUTE,
     };
   });
+}
+
+export function mockIssueList(scenario: string = currentScenario(), now: number = Date.now()): AdminIssueListResponse {
+  failIfAsked(scenario);
+  const down = downServices(scenario).filter((name) => name === 'trade' || name === 'document');
+  const items = scenario === 'empty' ? [] : mockIssues(now).filter((issue) => !down.includes(ISSUE_KINDS[issue.issueKind].source));
+  return { items, totalCount: items.length, unavailable: down, asOf: new Date(now).toISOString() };
+}
+
+/** 재반환 결과. ?mock=retry-... 로 고르고, 없으면 접수되고 목록에서 빠진다 */
+export function mockRetryReturn(transferId: number, reason: string, scenario: string = currentScenario()): ReturnRetryResponse {
+  if (getSession()?.operator.role !== 'ADMIN' || scenario === 'retry-forbid') mockFail('FORBIDDEN', '권한이 없어요.', 403);
+  if (reason.trim().length < 1 || reason.length > 200) mockFail('VALIDATION_FAILED', '이유를 확인해 주세요.', 400);
+  if (scenario === 'retry-audit') mockFail('AUDIT_LOG_FAILED', '기록을 저장하지 못했어요.', 503);
+  if (scenario === 'retry-refused' || scenario === 'retry-unknown') {
+    const result = scenario === 'retry-refused' ? 'NOT_ACCEPTED' : 'UNKNOWN';
+    throw { code: 'UPSTREAM_UNAVAILABLE', message: '송금 서비스가 답하지 않아요.', status: 503, details: { result } };
+  }
+  if (scenario === 'retry-timeout') mockFail('TIMEOUT', '응답이 늦어요.', 0);
+  const held = mockIssues().some((issue) => issue.issueKind === 'RETURN_HELD' && issue.targetId === transferId);
+  if (scenario !== 'retry-held') returned.add(transferId);
+  if (!held || scenario === 'retry-done') mockFail('INVALID_STATE', '이미 처리된 건이에요.', 409);
+  return { status: 'ACCEPTED' };
 }

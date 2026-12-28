@@ -43,9 +43,19 @@ npm run dev
 | --- | --- |
 | 없음, `empty` | 정상(02), 모두 0건 |
 | `user`, `contract`, `trade`, `document`, `all` | 그 서비스가 답하지 않음(02b), 네 곳 모두 |
-| `mixed`, `late`, `unknown`, `nohealth` | 응답 없음과 느림, 느림, 확인 전, 맨 위 한 줄만 실패 |
+| `mixed`, `late`, `unknown`, `nohealth` | 운영 현황에서 응답 없음과 느림, 느림, 확인 전, 맨 위 한 줄만 실패 |
 | `slow` | 3초 뒤에 답함(02c) |
 | `down`, `forbid`, `offline`, `expire` | 화면 전체 실패(07), 권한 없음, 연결 실패, 로그인 시간이 끝남(01c) |
+
+**이상 건(4.7.7)** 은 `/issues`다. 위 표의 `empty`(03j), `trade`, `document`, `all`, `slow`, `down`, `forbid`, `offline`, `expire`를 같이 쓴다. ADMIN으로 로그인하면 반환 보류 줄에 「재반환」이 보인다. 이유를 적고 누른 결과는 `?mock=`으로 고른다.
+
+| `?mock=` | 재반환 결과 |
+| --- | --- |
+| 없음 | 접수(03d). 목록을 새로 보면 빠져 있다 |
+| `retry-held` | 접수했지만 그대로 반환 보류(03e) |
+| `retry-audit`, `retry-done`, `retry-refused` | 기록 저장 실패(03f), 이미 처리됨(03g), 보내지 못함(03h) |
+| `retry-unknown`, `retry-timeout` | 접수됐는지 모름(03i) |
+| `retry-forbid` | 권한 없음 |
 
 ## 스크립트
 
@@ -100,12 +110,14 @@ src/
   features/layout/              왼쪽 메뉴(AdminLayout), 화면마다 쓰는 위쪽 제목과 이름, 역할, 로그아웃(Screen)
   features/members/             04 회원 조회(ADM04Members)
   features/overview/            02 운영 현황(ADM02Overview)
+  features/issues/              03 이상 건(ADM03Issues), 재반환 창(ReturnDialog)
   features/services/            서비스 상태를 30초마다 받는 훅
   features/placeholder/         화면 자리(4.7.3~4.7.9에서 바꿈)
   api/client.ts                 fetch 래퍼, 401 자동 갱신
   api/auth.ts                   로그인, 로그아웃(API-ADM-01, 10)
   api/members.ts                회원 조회, 상세(API-ADM-03, 11)
   api/dashboard.ts, services.ts  운영 현황(API-ADM-02), 서비스 상태(API-ADM-08)
+  api/issues.ts                 이상 건(API-ADM-06), 재반환(API-ADM-13)
   api/config.ts                 VITE_ 환경 값
   api/mock/                     목업 틀(mockCall)과 fixtures
   lib/session.ts                토큰 저장(sessionStorage는 이 파일만 다룸)

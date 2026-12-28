@@ -41,6 +41,17 @@ export type AdminDashboardResponse = {
   asOf: string;
 };
 
+/** API-ADM-06 응답 */
+export type AdminIssueListResponse = {
+  items: Issue[];
+  totalCount: number;
+  unavailable: string[];
+  asOf: string;
+};
+
+/** API-ADM-13 응답(202). 받아들였다는 뜻이고 돈이 돌아갔다는 뜻이 아니다 */
+export type ReturnRetryResponse = { status: 'ACCEPTED' };
+
 export type ServiceStatus = 'UP' | 'SLOW' | 'DOWN' | 'UNKNOWN';
 
 /** API-ADM-08 services[]. 답이 없으면 responseMs 는 null */

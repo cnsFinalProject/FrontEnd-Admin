@@ -118,6 +118,7 @@ export const shadow = {
   button: `0 4px 0 ${colors.actionShade}`,
   panelTint: `inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 6px 0 ${colors.panelTintShade}, 0 14px 30px rgba(78, 87, 56, 0.10)`,
   row: `0 3px 0 ${colors.rowShade}`,
+  dialog: `0 6px 0 ${colors.plateShade}, 0 24px 60px rgba(38, 40, 25, 0.35)`,
   tile: `0 4px 0 ${colors.plateShade}, 0 10px 20px rgba(78, 87, 56, 0.10)`,
   tileDark: `inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 5px 0 ${colors.actionShade}, 0 10px 20px rgba(78, 87, 56, 0.13)`,
 } as const;

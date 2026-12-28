@@ -6,6 +6,7 @@ import { MENU, HOME_PATH, LOGIN_PATH, type MenuKey } from '../domain/menu.ts';
 import { AdminLayout } from '../features/layout/AdminLayout.tsx';
 import { ADM01Login } from '../features/login/ADM01Login.tsx';
 import { ADM04Members } from '../features/members/ADM04Members.tsx';
+import { ADM03Issues } from '../features/issues/ADM03Issues.tsx';
 import { ADM02Overview } from '../features/overview/ADM02Overview.tsx';
 import { ScreenPlaceholder } from '../features/placeholder/ScreenPlaceholder.tsx';
 import { RequireLogin } from './RequireLogin.tsx';
@@ -15,6 +16,7 @@ import { NotFound, RouteError } from './RouteError.tsx';
 const SCREENS: Partial<Record<MenuKey, ReactElement>> = {
   members: <ADM04Members />,
   overview: <ADM02Overview />,
+  issues: <ADM03Issues />,
 };
 
 export const router = createBrowserRouter([
