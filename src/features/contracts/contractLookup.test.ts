@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { ContractPage } from '../../api/contracts.ts';
 import type { AdminContractListResponse, AdminContractSummary } from '../../types/lookups.ts';
-import { askMore, findByCondition, findByNumber } from './contractLookup.ts';
+import { askMore, findByCondition, findByNumber, retryMore } from './contractLookup.ts';
 
 /** 보낸 것과 비운 횟수를 센다. 보내면 답을 기다리는 상태가 된다 */
 function lookup() {
@@ -64,6 +64,19 @@ test('더 보기는 같은 조건에 앞줄을 넘기고, 기다리는 동안이
   askMore(list, data);
   askMore(list, data);
   assert.deepEqual(list.sent.slice(1), [{ filter: { status: 'COMPLETED' }, cursor: 'n', shown: items }]);
+});
+
+test('실패한 더 보기는 그대로 다시 보내거나, 같은 cursor 로 안 되면 처음부터 찾는다. 누를 때마다 한 번만', () => {
+  const items = [{ contractId: 7 }] as AdminContractSummary[];
+  const failed: ContractPage = { filter: { status: 'COMPLETED' }, cursor: 'n', shown: items };
+  for (const [fromStart, expected] of [[false, failed], [true, { filter: failed.filter, cursor: null, shown: [] }]] as const) {
+    const list = lookup();
+    retryMore(list, fromStart);
+    list.variables = failed;
+    retryMore(list, fromStart);
+    retryMore(list, fromStart);
+    assert.deepEqual(list.sent, [expected]);
+  }
 });
 
 test('더 보기를 기다리는 동안 같은 조건을 다시 찾으면 처음부터 찾는다', () => {

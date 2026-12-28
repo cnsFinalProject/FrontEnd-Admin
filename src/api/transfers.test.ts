@@ -29,6 +29,13 @@ test('API-ADM-05: 요청번호를 query 로 보내고 거래 하나를 돌려준
   assert.equal(calls[0].url, '/api/v1/admin/transfers?requestNo=T-20261219-0377');
 });
 
+test('소문자로 찾아 온 거래도 같은 거래로 받는다. 서버가 대소문자를 가리지 않고 찾을 수 있다', async () => {
+  const calls = answer(() => json(200, { transfer }));
+  assert.deepEqual(await getTransfer('t-20261219-0377'), transfer);
+  assert.equal(calls[0].url, '/api/v1/admin/transfers?requestNo=t-20261219-0377');
+  await assert.rejects(getTransfer('t-20261219-0378'), { code: 'BAD_RESPONSE' });
+});
+
 test('끝나지 않은 거래의 null 과 모르는 상태는 실패가 아니다', async () => {
   const waiting = { ...transfer, status: 'NEW_ONE', failureCode: null, completedAt: null };
   answer(() => json(200, { transfer: waiting }));

@@ -13,7 +13,7 @@ import { ErrorPanel } from '../../ui/ErrorPanel.tsx';
 import { Screen } from '../layout/Screen.tsx';
 import { ContractDetail } from './ContractDetail.tsx';
 import { ContractList } from './ContractList.tsx';
-import { askMore, findByCondition, findByNumber, type Condition } from './contractLookup.ts';
+import { askMore, findByCondition, findByNumber, retryMore, type Condition } from './contractLookup.ts';
 import './contracts.css';
 
 const TARGET = { object: '계약을', service: '계약 서비스' };
@@ -69,6 +69,8 @@ function Contracts({ state }: { state: unknown }) {
     if (!detail.isIdle) {
       return (
         <ContractDetail
+          // 다시 부르면 새로 그려 초점이 제목으로 간다. 누른 「다시 불러오기」가 사라져도 초점을 잃지 않는다
+          key={detail.submittedAt}
           data={detail.data}
           onBack={goBack}
           onRetry={() => detail.data && detail.mutate(detail.data.contract.contractId)}
@@ -109,7 +111,7 @@ function Contracts({ state }: { state: unknown }) {
           setInputError(message ? { at: 'condition', message } : null);
           setText('');
         }}
-        onMore={() => (moreError && list.variables ? list.mutate(list.variables) : askMore(list, list.data))}
+        onMore={() => (moreError ? retryMore(list, moreError.action === 'search') : askMore(list, list.data))}
         onOpen={(contractId) => detail.mutate(contractId)}
       />
     );

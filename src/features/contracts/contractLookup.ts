@@ -47,3 +47,9 @@ export function askMore(list: Lookup, data: AdminContractListResponse | undefine
   if (list.isPending || !list.variables || !data?.nextCursor) return;
   list.mutate({ filter: list.variables.filter, cursor: data.nextCursor, shown: data.items });
 }
+
+/** 실패한 「더 보기」를 다시. 400 처럼 같은 cursor 로는 또 실패하면(fromStart) 같은 조건으로 처음부터 찾는다. 어느 쪽이든 한 번만 보낸다 */
+export function retryMore(list: Lookup, fromStart: boolean): void {
+  if (list.isPending || !list.variables) return;
+  list.mutate(fromStart ? { filter: list.variables.filter, cursor: null, shown: [] } : list.variables);
+}
