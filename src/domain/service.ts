@@ -84,9 +84,12 @@ export function readHealth(raw: unknown): HealthView | null {
 /** 마지막으로 받은 지 이만큼 지나도록 새로 받지 못하면 모두 확인 전으로 본다(코드 정의 ServiceStatus 의 90초) */
 export const STALE_AFTER_MS = 90_000;
 
-/** 새로 받기에 계속 실패하면 옛 「정상」을 남겨 두지 않는다. failedAt 은 마지막으로 실패한 시각 */
-export function settleHealth(view: HealthView, receivedAt: number, failedAt: number | null): HealthView {
-  if (failedAt === null || failedAt - receivedAt < STALE_AFTER_MS) return view;
+export function isStaleAt(receivedAt: number, now: number): boolean {
+  return now - receivedAt >= STALE_AFTER_MS;
+}
+
+/** 오래된 「정상」을 남겨 두지 않는다 */
+export function asUnknown(view: HealthView): HealthView {
   return { ...view, services: view.services.map((s) => ({ ...s, status: 'UNKNOWN', responseMs: null })) };
 }
 

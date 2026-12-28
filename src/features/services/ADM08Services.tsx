@@ -14,7 +14,7 @@ import './services.css';
 const WAITING: ServiceView[] = SERVICES.map((service) => ({ ...service, status: 'UNKNOWN', responseMs: null }));
 
 export function ADM08Services() {
-  const { health, error, refetch } = useServicesHealth();
+  const { health, error, isStale, refetch } = useServicesHealth();
 
   // 권한이 없어졌으면 앞서 받은 상태도 보이지 않는다
   if (error && (!health || error.status === 403)) {
@@ -34,7 +34,7 @@ export function ADM08Services() {
         health?.checkedAt ? (
           <>
             <strong>{dayAndTime(health.checkedAt)}</strong>에 확인했어요
-            {error ? <span className="services-late">. 그 뒤로 새로 확인하지 못했어요</span> : null}
+            {error || isStale ? <span className="services-late">. 그 뒤로 새로 확인하지 못했어요</span> : null}
           </>
         ) : (
           '상태를 확인하고 있어요'

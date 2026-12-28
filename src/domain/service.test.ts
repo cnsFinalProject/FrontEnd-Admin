@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mockServicesHealth } from '../api/mock/fixtures/services.ts';
-import { healthLine, healthSummary, readHealth, settleHealth, STALE_AFTER_MS } from './service.ts';
+import { healthLine, healthSummary, readHealth, asUnknown, isStaleAt, STALE_AFTER_MS } from './service.ts';
 
 const NOW = Date.parse('2026-12-19T05:32:00Z');
 const view = (scenario = '') => readHealth(mockServicesHealth(scenario, NOW))!;
@@ -32,11 +32,12 @@ test('한 줄 요약: 응답 없음, 느림, 확인 전 순서로 무거운 것�
   assert.equal(healthLine(view('unknown').services).text, '서비스 8개 중 8개가 아직 확인 전이에요');
 });
 
-test('새로 받지 못한 지 90초가 되면 옛 정상을 확인 전으로 바꾼다', () => {
-  const up = view();
-  assert.equal(settleHealth(up, NOW, null), up);
-  assert.equal(settleHealth(up, NOW, NOW + STALE_AFTER_MS - 1), up);
-  assert.ok(settleHealth(up, NOW, NOW + STALE_AFTER_MS).services.every((s) => s.status === 'UNKNOWN' && s.responseMs === null));
+test('받은 지 90초가 지나면 실패가 없어도 옛 정상을 확인 전으로 바꾼다', () => {
+  assert.equal(isStaleAt(NOW, NOW + STALE_AFTER_MS - 1), false);
+  assert.equal(isStaleAt(NOW, NOW + STALE_AFTER_MS), true);
+  const old = asUnknown(view());
+  assert.ok(old.services.every((s) => s.status === 'UNKNOWN' && s.responseMs === null));
+  assert.equal(old.checkedAt, view().checkedAt);
 });
 
 test('08 요약은 무거운 것부터 말한다', () => {
