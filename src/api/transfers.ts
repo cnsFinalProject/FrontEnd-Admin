@@ -3,13 +3,13 @@
 // 부를 때마다 서버에 조회 기록이 한 줄 남는다. 화면은 lib/auditedLookup.ts 로 부른다.
 // 요청번호는 여기서 요청을 만들 때만 쓰고 브라우저 주소에 넣거나 콘솔에 적지 않는다.
 
+import { isUtcTime } from '../lib/day.ts';
 import type { AdminTransfer, AdminTransferResponse } from '../types/lookups.ts';
 import { apiError, request } from './client.ts';
 import { USE_MOCK } from './config.ts';
 import { mockCall } from './mock/index.ts';
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
-const isTime = (value: unknown) => isText(value) && !Number.isNaN(Date.parse(value));
 
 /** 명세의 필드가 모두 있어야 한다. 구분, 상태, 실패 이유는 글자인지만 보고 모르는 값은 받은 그대로 보인다(domain/transfer.ts) */
 function isTransfer(value: unknown): value is AdminTransfer {
@@ -20,8 +20,8 @@ function isTransfer(value: unknown): value is AdminTransfer {
     Number.isSafeInteger(v.amount) &&
     (v.amount as number) >= 0 &&
     (v.failureCode === null || isText(v.failureCode)) &&
-    isTime(v.requestedAt) &&
-    (v.completedAt === null || isTime(v.completedAt))
+    isUtcTime(v.requestedAt) &&
+    (v.completedAt === null || isUtcTime(v.completedAt))
   );
 }
 

@@ -184,7 +184,8 @@ export function mockListContracts(query: ContractFilter & { cursor?: string; siz
   const start = Number(cursor ?? 0);
   return {
     items: found.slice(start, start + size).map((item) => ({
-      contractId: item.contractId, contractNo: item.contractNo, status: item.status, version: item.version,
+      // slow01 은 찾은 번호를 그대로 돌려준다(거래 목업과 같음)
+      contractId: item.contractId, contractNo: contractNo === 'slow01' ? contractNo : item.contractNo, status: item.status, version: item.version,
       amount: item.amount, createdAt: item.createdAt, concludedAt: item.concludedAt, endedAt: item.endedAt,
     })),
     totalCount: found.length,

@@ -42,6 +42,15 @@ test('없는 번호, 무응답, 기록 저장 실패를 섞지 않는다', async
   }
 });
 
+test('시각: 달력에 없는 날, 시간대 없는 값, 시각이 아닌 글은 실패로 던진다', async () => {
+  for (const at of ['2026-02-30T10:00:00Z', '2026-12-19T04:21:40', '1', '2026-12-19T13:21:40+09:00']) {
+    for (const field of ['requestedAt', 'completedAt']) {
+      answer(() => json(200, { transfer: { ...transfer, [field]: at } }));
+      await assert.rejects(getTransfer(transfer.requestNo), { code: 'BAD_RESPONSE' }, `${field} ${at}`);
+    }
+  }
+});
+
 test('필드가 하나라도 빠지거나, 모양이 다르거나, 다른 거래가 오면 실패로 던진다', async () => {
   const missing = Object.keys(transfer).map((key) => Object.fromEntries(Object.entries(transfer).filter(([name]) => name !== key)));
   const wrong = [{ requestNo: 'T-9' }, { kind: '' }, { amount: '30000' }, { amount: -1 }, { status: null }, { failureCode: '' }, { requestedAt: null }, { completedAt: '곧' }].map((over) => ({ ...transfer, ...over }));
