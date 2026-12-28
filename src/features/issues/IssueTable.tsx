@@ -5,6 +5,7 @@ import { ISSUE_KINDS, issueNumber, issueSubject } from '../../domain/issue.ts';
 import { canRetryReturn } from '../../domain/returnRetry.ts';
 import { EMPTY } from '../../lib/format.ts';
 import { clock, elapsedText, sinceText } from '../../lib/koreanTime.ts';
+import type { ReturnRequest, ReturnRequests } from '../../lib/returnRequests.ts';
 import type { OperatorRole } from '../../types/index.ts';
 import type { Issue, IssueKind } from '../../types/operations.ts';
 import { Skeleton } from '../../ui/Panel.tsx';
@@ -25,6 +26,9 @@ const HANDLING: Record<IssueKind, string> = {
   DOCUMENT_FAILED: '담당자 확인',
 };
 
+/** 결과를 확인하기 전에는 버튼 대신 이 글을 보인다 */
+const REQUESTED: Record<ReturnRequest['state'], string> = { sending: '재반환 보내는 중', accepted: '재반환 접수함', unknown: '접수됐는지 모름' };
+
 type Props = {
   /** 불러오는 중이면 undefined */
   issues: Issue[] | undefined;
@@ -33,10 +37,12 @@ type Props = {
   /** 새로 불러오는 동안 재반환을 누르지 못하게 한다 */
   busy: boolean;
   emptyText: string;
+  /** 보냈는데 아직 결과를 확인하지 않은 재반환 */
+  requests: ReturnRequests;
   onRetry: (issue: Issue) => void;
 };
 
-export function IssueTable({ issues, asOf, role, busy, emptyText, onRetry }: Props) {
+export function IssueTable({ issues, asOf, role, busy, emptyText, requests, onRetry }: Props) {
   return (
     <section className="issue-panel" aria-label="이상 건 목록">
       <table className="issue-table">
@@ -61,7 +67,7 @@ export function IssueTable({ issues, asOf, role, busy, emptyText, onRetry }: Pro
                 </tr>
               ))
             : issues.map((issue) => (
-                <Row key={issue.issueId} issue={issue} asOf={asOf ?? ''} busy={busy} canRetry={canRetryReturn(role, issue)} onRetry={onRetry} />
+                <Row key={issue.issueId} issue={issue} asOf={asOf ?? ''} busy={busy} canRetry={canRetryReturn(role, issue)} request={requests.get(issue.targetId)} onRetry={onRetry} />
               ))}
           {issues?.length === 0 ? (
             <tr className="issue-table__none">
@@ -78,7 +84,7 @@ export function IssueTable({ issues, asOf, role, busy, emptyText, onRetry }: Pro
   );
 }
 
-function Row({ issue, asOf, busy, canRetry, onRetry }: { issue: Issue; asOf: string; busy: boolean; canRetry: boolean; onRetry: (issue: Issue) => void }) {
+function Row({ issue, asOf, busy, canRetry, request, onRetry }: { issue: Issue; asOf: string; busy: boolean; canRetry: boolean; request: ReturnRequest | undefined; onRetry: (issue: Issue) => void }) {
   const kind = ISSUE_KINDS[issue.issueKind];
   return (
     <tr className={`is-${kind.tone}`}>
@@ -95,7 +101,9 @@ function Row({ issue, asOf, busy, canRetry, onRetry }: { issue: Issue; asOf: str
       </td>
       <td className="issue-table__reason">{issue.reason.trim() || REASONS[issue.issueKind]}</td>
       <td className="issue-table__handling">
-        {canRetry ? (
+        {canRetry && request ? (
+          <span role="status">{REQUESTED[request.state]}</span>
+        ) : canRetry ? (
           <button type="button" className="issue-table__retry" disabled={busy} onClick={() => onRetry(issue)}>
             재반환
           </button>

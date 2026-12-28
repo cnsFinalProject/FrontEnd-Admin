@@ -1,15 +1,15 @@
 // 03 이상 건, 03b 다른 역할, 03j 없음, 재반환 03c~03i · 주인: 진성민
 // 피그마 「1219 ADMIN」 03~03j. F-ADM-06, F-TR-23, API-ADM-06, API-ADM-13.
-import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useState, useSyncExternalStore } from 'react';
 import { getIssues } from '../../api/issues.ts';
 import otter from '../../assets/otter/pose_mag.png';
 import { ISSUE_KINDS } from '../../domain/issue.ts';
 import { countOfKind, type IssueListView } from '../../domain/issueList.ts';
 import { pageErrorView } from '../../domain/pageError.ts';
-import type { RetryOutcome } from '../../domain/returnRetry.ts';
 import { clock } from '../../lib/koreanTime.ts';
 import { LIVE_QUERY } from '../../lib/liveQuery.ts';
+import { confirmReturns, getReturnRequests, markReturnSeen, startListRead, subscribeReturnRequests, type ReturnRequests } from '../../lib/returnRequests.ts';
 import { useSession } from '../../lib/useSession.ts';
 import type { ApiError } from '../../types/index.ts';
 import type { Issue, IssueKind } from '../../types/operations.ts';
@@ -23,20 +23,56 @@ import './issues.css';
 const KINDS = Object.keys(ISSUE_KINDS) as IssueKind[];
 const SOURCE_NAMES = { trade: '송금', document: '문서' } as const;
 
-export function ADM03Issues() {
-  const role = useSession()?.operator.role;
-  const { data, error, isFetching, refetch } = useQuery<IssueListView, ApiError>({ queryKey: ['issues'], queryFn: getIssues, ...LIVE_QUERY });
-  const [kind, setKind] = useState<IssueKind | null>(null);
-  const [dialog, setDialog] = useState<{ issue: Issue; start?: RetryOutcome } | null>(null);
+/** read = 이 목록을 읽은 순서, stillHeld = 재반환했는데 이 목록에 그대로 남은 건 */
+type IssuesData = IssueListView & { read: number; stillHeld: Issue | null };
 
-  /** 접수했거나 결과를 모르는 재반환 뒤에는 목록을 새로 보고, 그대로 남아 있으면 03e 로 알린다 */
-  async function reloadAfter(issue: Issue, outcome: RetryOutcome) {
-    setDialog(null);
-    const { data: next, isError } = await refetch();
-    if (isError || !next || (outcome !== 'accepted' && outcome !== 'unknown')) return;
-    const same = next.issues.find((item) => item.issueKind === 'RETURN_HELD' && item.targetId === issue.targetId);
-    if (same) setDialog({ issue: same, start: 'still-held' });
+async function readIssues(): Promise<IssuesData> {
+  const read = startListRead();
+  const view = await getIssues();
+  return { ...view, read, stillHeld: confirmReturns(view, read) };
+}
+
+export function ADM03Issues() {
+  const query = useQuery<IssuesData, ApiError>({ queryKey: ['issues'], queryFn: readIssues, ...LIVE_QUERY });
+  const requests = useSyncExternalStore(subscribeReturnRequests, getReturnRequests);
+  const [asking, setAsking] = useState<Issue | null>(null);
+  /** 03e 를 닫은 목록 */
+  const [closedRead, setClosedRead] = useState(0);
+  const { data, refetch } = query;
+
+  // 다른 화면에 있는 동안 온 결과도 돌아오면 보인다. 확인하기 전에는 버튼이 열리지 않는다
+  const unseen = [...requests.values()].find((request) => request.state !== 'sending' && request.seenAt === null);
+  const held = data?.stillHeld && data.read !== closedRead ? data.stillHeld : null;
+  const issue = asking ?? unseen?.issue ?? held;
+  const request = issue ? requests.get(issue.targetId) : undefined;
+
+  function reload() {
+    if (issue) markReturnSeen(issue.targetId);
+    setAsking(null);
+    void refetch();
   }
+
+  return (
+    <>
+      <IssuesScreen query={query} requests={requests} onRetry={setAsking} />
+      {issue ? (
+        <ReturnDialog
+          key={`${issue.targetId}-${issue === held ? 'held' : 'ask'}`}
+          issue={issue}
+          state={request?.state ?? (issue === held ? 'still-held' : null)}
+          onClose={() => (issue === held && data ? setClosedRead(data.read) : setAsking(null))}
+          onReload={reload}
+        />
+      ) : null}
+    </>
+  );
+}
+
+type ScreenProps = { query: UseQueryResult<IssuesData, ApiError>; requests: ReturnRequests; onRetry: (issue: Issue) => void };
+
+function IssuesScreen({ query: { data, error, isFetching, refetch }, requests, onRetry }: ScreenProps) {
+  const role = useSession()?.operator.role;
+  const [kind, setKind] = useState<IssueKind | null>(null);
 
   if (error) {
     const view = pageErrorView(error, { object: '이상 건을', service: '관리자 서비스' });
@@ -100,20 +136,12 @@ export function ADM03Issues() {
             role={role}
             busy={isFetching}
             emptyText={data ? emptyText(data, kind) : ''}
-            onRetry={(issue) => setDialog({ issue })}
+            requests={requests}
+            onRetry={onRetry}
           />
         </div>
         <IssueGuide view={data} />
       </div>
-      {dialog ? (
-        <ReturnDialog
-          key={`${dialog.issue.issueId}-${dialog.start ?? ''}`}
-          issue={dialog.issue}
-          start={dialog.start}
-          onClose={() => setDialog(null)}
-          onReload={(outcome) => void reloadAfter(dialog.issue, outcome)}
-        />
-      ) : null}
     </Screen>
   );
 }

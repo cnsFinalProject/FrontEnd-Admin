@@ -33,5 +33,12 @@ test('접수됐는지 확실하지 않으면 모두 모름이고, 다시 하기�
   ];
   for (const e of unsure) assert.equal(retryOutcome(e), 'unknown', JSON.stringify(e));
   assert.equal(OUTCOMES.unknown.action, 'reload');
-  assert.deepEqual(Object.entries(OUTCOMES).filter(([, v]) => v.action === 'retry').map(([k]) => k), ['audit-failed', 'not-accepted', 'bad-reason']);
+  const again = Object.entries(OUTCOMES).filter(([, v]) => v.action === 'retry' || v.action === 'check');
+  assert.deepEqual(again.map(([k]) => k), ['audit-failed', 'not-accepted', 'bad-reason']);
+});
+
+test('돈이 움직이지 않았다고 단정하지 않고, 보내지 못한 때는 목록에서 확인하게 한다', () => {
+  assert.ok(!JSON.stringify(OUTCOMES).includes('움직이지 않았'));
+  assert.equal(OUTCOMES['not-accepted'].action, 'check');
+  assert.ok(OUTCOMES['not-accepted'].lines.join().includes('목록에서'));
 });

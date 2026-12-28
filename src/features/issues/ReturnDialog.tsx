@@ -1,32 +1,31 @@
 // 재반환 창(03c)과 결과 창(03d~03i) · 주인: 진성민
 // 이유를 적어야 누를 수 있고, 답이 올 때까지 다시 누르거나 닫을 수 없다. 저절로 다시 보내지 않는다.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { isApiError } from '../../api/client.ts';
-import { retryReturn } from '../../api/issues.ts';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { issueNumber, issueSubject } from '../../domain/issue.ts';
-import { OUTCOMES, readReason, REASON_MAX, retryOutcome, type RetryOutcome } from '../../domain/returnRetry.ts';
+import { OUTCOMES, readReason, REASON_MAX, type RetryOutcome } from '../../domain/returnRetry.ts';
 import { orEmpty } from '../../lib/format.ts';
 import { isRepeatClick } from '../../lib/repeatPress.ts';
+import { sendReturn, type ReturnRequest } from '../../lib/returnRequests.ts';
 import type { Issue } from '../../types/operations.ts';
 
 type Props = {
   issue: Issue;
-  /** 처음부터 결과를 보일 때(03e) */
-  start?: RetryOutcome;
+  /** 보낸 뒤의 상태(lib/returnRequests.ts). 03e 는 still-held, 아직 보내지 않았으면 null */
+  state: ReturnRequest['state'] | 'still-held' | null;
   onClose: () => void;
   /** 결과를 확인하러 목록을 새로 본다 */
-  onReload: (outcome: RetryOutcome) => void;
+  onReload: () => void;
 };
 
-export function ReturnDialog({ issue, start, onClose, onReload }: Props) {
+export function ReturnDialog({ issue, state, onClose, onReload }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  /** 화면이 다시 그려지기 전에 온 두 번째 누름도 막는다 */
-  const locked = useRef(false);
-  const [sending, setSending] = useState(false);
   const [text, setText] = useState('');
-  const [outcome, setOutcome] = useState<RetryOutcome | null>(start ?? null);
+  /** 이번 요청이 실행되지 않은 답 */
+  const [refused, setRefused] = useState<RetryOutcome | null>(null);
   const reason = readReason(text);
+  const sending = state === 'sending';
+  const outcome = sending ? null : (state ?? refused);
 
   // 닫을 때 close 를 불러야 초점이 누른 버튼으로 돌아간다
   useLayoutEffect(() => {
@@ -35,28 +34,31 @@ export function ReturnDialog({ issue, start, onClose, onReload }: Props) {
     return () => dialog?.close();
   }, []);
 
-  useEffect(() => {
-    if (outcome) titleRef.current?.focus();
-  }, [outcome]);
+  // 버튼이 잠기면 초점이 창 밖으로 빠지므로 제목으로 옮긴다
+  useLayoutEffect(() => {
+    if (sending || outcome) titleRef.current?.focus();
+  }, [sending, outcome]);
+
+  // 크롬은 Esc 를 두 번 누르면 cancel 을 막아도 창을 닫는다. 초점이 어디에 있든 키부터 막는다
+  useLayoutEffect(() => {
+    if (!sending) return;
+    const block = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') event.preventDefault();
+    };
+    document.addEventListener('keydown', block, { capture: true });
+    return () => document.removeEventListener('keydown', block, { capture: true });
+  }, [sending]);
 
   async function submit() {
-    if (locked.current || !reason) return;
-    locked.current = true;
-    setSending(true);
-    try {
-      await retryReturn(issue.targetId, reason);
-      setOutcome('accepted');
-    } catch (error) {
-      setOutcome(isApiError(error) ? retryOutcome(error) : 'unknown');
-    } finally {
-      locked.current = false;
-      setSending(false);
-    }
+    if (sending || !reason) return;
+    const result = await sendReturn(issue, reason);
+    if (result && result !== 'accepted' && result !== 'unknown') setRefused(result);
   }
 
   function leave() {
-    if (locked.current) return;
-    if (outcome && OUTCOMES[outcome].action === 'reload') onReload(outcome);
+    if (sending) return;
+    const action = outcome && OUTCOMES[outcome].action;
+    if (action === 'reload' || action === 'check') onReload();
     else onClose();
   }
 
@@ -69,11 +71,15 @@ export function ReturnDialog({ issue, start, onClose, onReload }: Props) {
         event.preventDefault();
         leave();
       }}
-      // 크롬은 Esc 를 두 번 누르면 cancel 을 막아도 닫는다. 답을 기다리는 동안은 키부터 막는다
-      onKeyDown={(event) => event.key === 'Escape' && sending && event.preventDefault()}
+      // 키가 아닌 다른 길로 브라우저가 닫은 때. 답을 기다리는 중이면 다시 연다
+      onClose={() => {
+        if (ref.current?.open) return;
+        if (sending) ref.current?.showModal();
+        else leave();
+      }}
     >
       {outcome ? (
-        <Result outcome={outcome} titleRef={titleRef} onLeave={leave} onAgain={() => setOutcome(null)} />
+        <Result outcome={outcome} titleRef={titleRef} onLeave={leave} onAgain={() => setRefused(null)} />
       ) : (
         <form
           onSubmit={(event) => {
@@ -82,7 +88,9 @@ export function ReturnDialog({ issue, start, onClose, onReload }: Props) {
           }}
         >
           <p className="return-dialog__eyebrow">재반환</p>
-          <h2 id="return-dialog-title">보낸 사람에게 다시 돌려줄까요?</h2>
+          <h2 id="return-dialog-title" ref={titleRef} tabIndex={-1}>
+            보낸 사람에게 다시 돌려줄까요?
+          </h2>
           <dl className="return-dialog__info">
             <dt>요청번호</dt>
             <dd>{orEmpty(issueNumber(issue))}</dd>
@@ -136,10 +144,10 @@ function Result({ outcome, titleRef, onLeave, onAgain }: { outcome: RetryOutcome
         ))}
       </p>
       <div className="return-dialog__buttons">
-        {view.action === 'retry' ? (
+        {view.action === 'retry' || view.action === 'check' ? (
           <>
             <button type="button" className="is-quiet" onClick={onLeave}>
-              닫기
+              {view.action === 'check' ? '목록 새로 보기' : '닫기'}
             </button>
             <button type="button" onClick={onAgain}>
               다시 하기
