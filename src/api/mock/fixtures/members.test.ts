@@ -22,6 +22,17 @@ test('목업 응답에는 가리지 않은 아이디가 없고, 검색 결과에
   assert.equal('pinLocked' in mockSearchMembers('20412').items[0], false);
 });
 
+test('목업 상세: 상태마다 user 서비스가 주는 값과 같다(INT-USR-06, user-service #66)', () => {
+  for (const { member } of mockMembers()) {
+    const expired = member.status === 'EXPIRED';
+    for (const masked of [member.loginIdMasked, member.nameMasked, member.phoneMasked]) assert.equal(masked === null, expired);
+    assert.equal(member.identityVerified, !expired);
+    assert.equal(member.primaryAccountSet, !expired && member.status !== 'PENDING');
+    if (member.pinLocked) assert.equal(member.status, 'ACTIVE');
+    if (member.signupStep !== null) assert.equal(member.signupStep, 'ACCOUNT');
+  }
+});
+
 test('목업 상세: 가입 대기일 때만 단계와 기한이 있고, 없는 회원은 404', () => {
   for (const { member } of mockMembers()) {
     assert.equal(member.signupStep !== null, member.status === 'PENDING');
