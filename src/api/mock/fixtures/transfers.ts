@@ -1,11 +1,12 @@
 // 거래 조회 목업 데이터 · 주인: 진성민
 // 모두 지어낸 거래다. T-20261219-0412 와 T-20261219-0377 은 피그마 06b, 06c 의 예시 값이고,
-// 나머지는 계약 목업의 요청번호에서 만들어 계약 상세에서 눌러도 금액이 맞는다.
+// 이상 건 목업의 송금 네 건은 같은 이야기로 둔다. 나머지는 계약 목업의 요청번호에서 만들어 계약 상세에서 눌러도 금액이 맞는다.
 
 import { endSession } from '../../../lib/session.ts';
 import type { AdminTransfer, AdminTransferResponse, TransferStatus } from '../../../types/lookups.ts';
 import { MOCK_DELAY_MS, mockFail } from '../index.ts';
 import { mockContracts } from './contracts.ts';
+import { isMockReturned } from './issues.ts';
 
 const second = (iso: string, plus: number) => new Date(Date.parse(iso) + plus * 1000).toISOString();
 
@@ -16,13 +17,27 @@ function transfer(requestNo: string, kind: AdminTransfer['kind'], amount: number
 const failed = (requestNo: string, kind: AdminTransfer['kind'], amount: number, requestedAt: string, failureCode: string | null) =>
   transfer(requestNo, kind, amount, 'FAILED', requestedAt, { failureCode });
 
-/** 정해 둔 거래. 확인 중은 「47분째」가 보이게 지금보다 47분 앞으로 둔다 */
+const minutesAgo = (minutes: number) => second(new Date().toISOString(), -minutes * 60 - 10);
+
+/** 반환 보류. API-ADM-05 가 주는 값이 정해지지 않아 앱처럼 확인 중으로 둔다(3.8.2). 재반환하면 돌려준 것이 된다 */
+function returnHeld(): AdminTransfer {
+  const requestedAt = minutesAgo(3 * 60 + 12);
+  return isMockReturned(5201)
+    ? { ...failed('T-20261219-0201', 'DISBURSE', 120_000, requestedAt, 'DEPOSIT_REJECTED_RETURNED'), completedAt: new Date().toISOString() }
+    : transfer('T-20261219-0201', 'DISBURSE', 120_000, 'CONFIRMING', requestedAt);
+}
+
+/** 정해 둔 거래. 이상 건에 있는 네 건은 그 화면의 지난 시간과 맞게 지금 시각에서 계산한다 */
 function fixed(): AdminTransfer[] {
   return [
-    transfer('T-20261219-0412', 'DISBURSE', 300_000, 'CONFIRMING', second(new Date().toISOString(), -47 * 60 - 10)),
-    transfer('T-20261219-0201', 'DISBURSE', 120_000, 'REQUESTED', '2026-12-19T02:20:08Z'),
+    returnHeld(),
+    transfer('T-20261219-0412', 'DISBURSE', 300_000, 'CONFIRMING', minutesAgo(47)),
+    transfer('T-20261219-0388', 'REPAY', 100_000, 'CONFIRMING', minutesAgo(34)),
+    // 은행 점검을 기다리는 동안은 처리 중이다
+    transfer('T-20261219-0431', 'REPAY', 50_000, 'REQUESTED', minutesAgo(12)),
+    transfer('T-20261220-0014', 'DISBURSE', 150_000, 'REQUESTED', '2026-12-20T01:08:08Z'),
     failed('T-20261219-0377', 'REPAY', 30_000, '2026-12-19T04:21:40Z', 'INSUFFICIENT_BALANCE'),
-    failed('T-20261219-0388', 'REPAY', 100_000, '2026-12-19T05:02:11Z', 'DAILY_LIMIT_EXCEEDED'),
+    failed('T-20261219-0395', 'REPAY', 100_000, '2026-12-19T05:02:11Z', 'DAILY_LIMIT_EXCEEDED'),
     failed('T-20261220-0015', 'DISBURSE', 200_000, '2026-12-20T01:10:30Z', 'DEPOSIT_REJECTED_RETURNED'),
     failed('T-20261220-0016', 'DISBURSE', 80_000, '2026-12-20T01:12:02Z', 'ACCOUNT_CLOSED'),
     // 아직 모르는 실패 이유와 상태가 와도 받은 값 그대로 보이는지

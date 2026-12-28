@@ -19,6 +19,14 @@ export const colors = {
   bar: '#A3A792',
   /** 07 안내 칸, 역할 알약 면 */
   chip: '#ECEEDF',
+  /** 오른쪽 연두 판(02, 03) */
+  panelTint: '#E4E8D3',
+  /** 연두 판 아래 두께 */
+  panelTintShade: '#BEC3A6',
+  /** 구성도 연결선(08) */
+  wire: '#9AA17F',
+  /** 연두 판 위 작은 칸 아래 두께 */
+  rowShade: '#D3D7BF',
 
   // 글자
   /** 제목, 값(관리자 화면 ink, 앱 ink 와 다른 값) */
@@ -37,6 +45,9 @@ export const colors = {
   onDarkFaint: '#8A8D78',
   /** 어두운 바탕 위 큰 제목 */
   onDarkStrong: '#F7F7F1',
+  /** 어두운 이상 건 판의 지연, 실패 글자(02) */
+  onDarkBlue: '#BFCDEA',
+  onDarkRed: '#F7CDC4',
 
   // 올리브(주 색)
   /** 주 버튼, 고른 표시 */
@@ -109,6 +120,9 @@ export const shadow = {
   plate: `0 4px 0 ${colors.plateShade}, 0 14px 30px rgba(78, 87, 56, 0.10)`,
   card: `inset 0 2px 0 ${colors.surface}, 0 5px 0 ${colors.plateShade}, 0 14px 30px rgba(78, 87, 56, 0.13)`,
   button: `0 4px 0 ${colors.actionShade}`,
+  panelTint: `inset 0 3px 0 rgba(255, 255, 255, 0.6), 0 6px 0 ${colors.panelTintShade}, 0 14px 30px rgba(78, 87, 56, 0.10)`,
+  row: `0 3px 0 ${colors.rowShade}`,
+  dialog: `0 6px 0 ${colors.plateShade}, 0 24px 60px rgba(38, 40, 25, 0.35)`,
   tile: `0 4px 0 ${colors.plateShade}, 0 10px 20px rgba(78, 87, 56, 0.10)`,
   tileDark: `inset 0 2px 0 rgba(255, 255, 255, 0.2), 0 5px 0 ${colors.actionShade}, 0 10px 20px rgba(78, 87, 56, 0.13)`,
 } as const;

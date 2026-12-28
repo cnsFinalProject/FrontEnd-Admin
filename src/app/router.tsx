@@ -7,6 +7,9 @@ import { ADM05Contracts } from '../features/contracts/ADM05Contracts.tsx';
 import { AdminLayout } from '../features/layout/AdminLayout.tsx';
 import { ADM01Login } from '../features/login/ADM01Login.tsx';
 import { ADM04Members } from '../features/members/ADM04Members.tsx';
+import { ADM03Issues } from '../features/issues/ADM03Issues.tsx';
+import { ADM02Overview } from '../features/overview/ADM02Overview.tsx';
+import { ADM08Services } from '../features/services/ADM08Services.tsx';
 import { ScreenPlaceholder } from '../features/placeholder/ScreenPlaceholder.tsx';
 import { ADM06Transfers } from '../features/transfers/ADM06Transfers.tsx';
 import { RequireLogin } from './RequireLogin.tsx';
@@ -16,6 +19,9 @@ import { NotFound, RouteError } from './RouteError.tsx';
 const SCREENS: Partial<Record<MenuKey, ReactElement>> = {
   contracts: <ADM05Contracts />,
   members: <ADM04Members />,
+  overview: <ADM02Overview />,
+  issues: <ADM03Issues />,
+  services: <ADM08Services />,
   transfers: <ADM06Transfers />,
 };
 

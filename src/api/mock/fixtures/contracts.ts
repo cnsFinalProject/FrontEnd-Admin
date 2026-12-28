@@ -105,6 +105,8 @@ const CONTRACTS: MockContract[] = [
       ['3', '2027-01-02', 30_000, null, 'SCHEDULED', null],
     ]),
   },
+  // 이상 건의 차용증 PDF 실패
+  { contract: contract(3018, 'L-20261218-0018', 'CONCLUDED', '2026-12-18 09:20', { amount: 250_000, concludedAt: kst('2026-12-18 10:05') }), repayment: notSent(250_000) },
   // 피그마 05c
   {
     contract: contract(6033, 'L-20261219-0033', 'DISBURSING', '2026-12-19 09:41', { amount: 120_000, concludedAt: kst('2026-12-19 11:12'), disbursingAt: kst('2026-12-19 11:20'), connectMethod: 'INVITE', lender: { nameMasked: '정*나' }, borrower: { nameMasked: '최*재' } }),

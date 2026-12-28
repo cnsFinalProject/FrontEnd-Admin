@@ -142,3 +142,17 @@ test('가입 기한이 빈 글이면 null 처럼 받고, 못 읽는 글이면 �
   assert.equal((await getWith({ status: 'PENDING', pendingExpiresAt: '' })).pendingExpiresAt, '');
   await assert.rejects(getWith({ status: 'PENDING', pendingExpiresAt: '곧' }), { code: 'BAD_RESPONSE' });
 });
+
+test('가입 기한이 UTC 시각이 아니면 실패로 던지고, 가입 신청 시각만 틀리면 그 칸만 비운다', async () => {
+  for (const at of ['2026-02-30T10:00:00Z', '2026-12-19T05:32:00', '2026-12-19T14:32:00+09:00', '곧']) {
+    await assert.rejects(getWith({ status: 'PENDING', pendingExpiresAt: at }), { code: 'BAD_RESPONSE' }, at);
+    assert.deepEqual(await getWith({ createdAt: at }), { ...detail, createdAt: '' }, at);
+    answer(() => json(200, { items: [{ ...summary, createdAt: at }] }));
+    assert.deepEqual(await searchMembers('abc'), [{ ...summary, createdAt: '' }], at);
+    restore();
+  }
+  for (const at of [null, '', '2026-12-31T00:00:00.123456Z']) {
+    const over = { status: 'PENDING', pendingExpiresAt: at, createdAt: at };
+    assert.deepEqual(await getWith(over), { ...detail, ...over });
+  }
+});
