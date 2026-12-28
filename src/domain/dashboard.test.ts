@@ -83,3 +83,13 @@ test('모르는 종류의 이상 건은 빼고, 합계를 말하지 않는다', 
 test('약속한 모양이 아니면 null', () => {
   for (const bad of [null, '', {}, { ...raw(), asOf: 'x' }, { ...raw(), unavailable: undefined }]) assert.equal(readDashboard(bad), null);
 });
+
+test('기준 시각이 UTC 시각이 아니면 null, 이상 건 한 줄의 시각이 틀리면 나머지는 그대로다', () => {
+  for (const at of ['2026-02-30T10:00:00Z', '2026-12-19T05:32:00', '2026-12-19T14:32:00+09:00', '곧']) {
+    assert.equal(readDashboard({ ...raw(), asOf: at }), null, at);
+    const [first, ...rest] = raw().issues!;
+    const view = readDashboard({ ...raw(), issues: [...rest, { ...first, since: at }] });
+    assert.deepEqual([view?.issues?.length, view?.issues?.[0].targetId, view?.issues?.[0].since], [5, first.targetId, ''], at);
+    assert.deepEqual([view?.members, view?.issueCounts], [readDashboard(raw())?.members, { total: 5, delayed: 3, failed: 2 }], at);
+  }
+});

@@ -2,7 +2,8 @@
 // F-ADM-06, API-ADM-06. 답하지 않은 서비스의 종류는 0건이 아니라 「못 불러옴」(null)이다.
 
 import type { Issue, IssueKind } from '../types/operations.ts';
-import { hasIssueFields, ISSUE_KINDS, isKnownIssue, oldestFirst } from './issue.ts';
+import { isUtcTime } from '../lib/day.ts';
+import { hasIssueFields, ISSUE_KINDS, readIssues } from './issue.ts';
 
 export type IssueListView = {
   asOf: string;
@@ -20,11 +21,11 @@ export function readIssueList(raw: unknown): IssueListView | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const v = raw as Record<string, unknown>;
   if (!Array.isArray(v.items) || !Array.isArray(v.unavailable)) return null;
-  if (typeof v.asOf !== 'string' || Number.isNaN(Date.parse(v.asOf))) return null;
+  if (!isUtcTime(v.asOf)) return null;
   if (!Number.isSafeInteger(v.totalCount) || (v.totalCount as number) < 0) return null;
   if (!v.items.every(hasIssueFields)) return null;
   const unavailable: unknown[] = v.unavailable;
-  const issues = oldestFirst(v.items.filter(isKnownIssue));
+  const issues = readIssues(v.items);
   const sourcesDown = (['trade', 'document'] as const).filter((name) => unavailable.includes(name));
   const missing = Math.max(v.totalCount as number, v.items.length) - issues.length;
   return { asOf: v.asOf, issues, sourcesDown, total: sourcesDown.length === 0 && missing === 0 ? issues.length : null, missing };

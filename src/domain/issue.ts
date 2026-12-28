@@ -1,6 +1,7 @@
 // 처리 이상 건 규칙 · 주인: 진성민
 // F-ADM-06, API-ADM-06 Issue. 종류는 네 가지이고 지연 = 확인 중 + 은행 점검 대기, 실패 = 반환 보류 + 문서 PDF 실패(확정 42).
 
+import { isUtcTime } from '../lib/day.ts';
 import type { Issue, IssueKind } from '../types/operations.ts';
 import type { StatusTone } from '../ui/theme.ts';
 
@@ -34,11 +35,6 @@ export function issueNumber(issue: Pick<Issue, 'type' | 'docNo' | 'requestNo'>):
   return (issue.type === 'DOCUMENT' ? issue.docNo : issue.requestNo) || null;
 }
 
-/** 오래된 것부터. 받은 배열은 그대로 둔다 */
-export function oldestFirst(issues: readonly Issue[]): Issue[] {
-  return [...issues].sort((a, b) => Date.parse(a.since) - Date.parse(b.since));
-}
-
 const TYPES_OF_KIND: Record<IssueKind, readonly string[]> = {
   DELAYED: ['TRANSFER', 'REPAYMENT'],
   RETURN_HELD: ['TRANSFER', 'REPAYMENT'],
@@ -51,6 +47,7 @@ const isKnownKind = (kind: string): kind is IssueKind => Object.hasOwn(TYPES_OF_
 /**
  * 공통 데이터 정의 Issue 의 필드가 모두 있는지. 하나라도 빠지면 약속과 다른 응답이다.
  * null 은 명세가 허용한 자리만 받는다: 문서면 requestNo, 송금이면 docNo 와 contractId.
+ * since 는 글자인지만 본다. 한 줄의 시각이 틀렸다고 목록 전체를 못 보게 하지 않고 readIssues 가 그 시각만 비운다.
  * 종류와 대상이 어긋나도 받지 않는다. 문서번호를 송금 번호로 재반환하는 일을 막는다.
  */
 export function hasIssueFields(value: unknown): boolean {
@@ -69,7 +66,6 @@ export function hasIssueFields(value: unknown): boolean {
     typeof v.status === 'string' &&
     typeof v.reason === 'string' &&
     typeof v.since === 'string' &&
-    !Number.isNaN(Date.parse(v.since)) &&
     typeof v.elapsedSeconds === 'number' &&
     v.elapsedSeconds >= 0
   );
@@ -78,4 +74,16 @@ export function hasIssueFields(value: unknown): boolean {
 /** 이 화면이 아는 종류인지. 필드는 다 있는데 새 종류면 이 줄만 빼고 「일부만 보여요」로 알린다 */
 export function isKnownIssue(value: unknown): value is Issue {
   return hasIssueFields(value) && isKnownKind((value as Issue).issueKind);
+}
+
+/**
+ * 아는 종류만 오래된 것부터. 받은 배열은 그대로 둔다.
+ * since 를 읽지 못하면 빈 글로 바꿔 「—」로 보이고, 언제부터인지 몰라 묻히지 않게 맨 위에 둔다
+ */
+export function readIssues(items: readonly unknown[]): Issue[] {
+  const start = (issue: Issue) => (issue.since === '' ? 0 : Date.parse(issue.since));
+  return items
+    .filter(isKnownIssue)
+    .map((issue) => (isUtcTime(issue.since) ? issue : { ...issue, since: '' }))
+    .sort((a, b) => start(a) - start(b));
 }

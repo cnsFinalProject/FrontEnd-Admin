@@ -69,3 +69,27 @@ test('확인한 시각이 하나도 없으면 null, 약속한 모양이 아니�
   for (const bad of [...broken, { ...raw, asOf: undefined }]) assert.equal(readHealth(bad), null);
   for (const bad of [null, undefined, '', {}, { services: 'x' }]) assert.equal(readHealth(bad), null);
 });
+
+const WRONG_TIMES = ['2026-02-30T10:00:00Z', '2026-12-19T05:32:00', '2026-12-19T14:32:00+09:00', '곧'];
+
+test('확인한 시각을 읽지 못한 서비스만 확인 전이고 나머지는 그대로다', () => {
+  const raw = mockServicesHealth('', NOW);
+  for (const checkedAt of WRONG_TIMES) {
+    const read = readHealth({ ...raw, services: raw.services.map((s) => (s.name === 'user' ? { ...s, checkedAt } : s)) });
+    assert.deepEqual(read?.services.filter((s) => s.status !== 'UP'), [{ name: 'user', label: '회원', status: 'UNKNOWN', responseMs: null }], checkedAt);
+    assert.equal(read?.checkedAt, view().checkedAt, checkedAt);
+  }
+});
+
+test('화면에 쓰지 않는 since 와 그래프 기한이 틀려도 서비스 상태는 보인다', () => {
+  const raw = mockServicesHealth('', NOW);
+  for (const at of WRONG_TIMES) {
+    assert.deepEqual(readHealth({ ...raw, services: raw.services.map((s) => ({ ...s, since: at })) })?.services, view().services, at);
+    const read = readHealth({ ...raw, grafana: { ...raw.grafana!, expiresAt: at } });
+    assert.deepEqual([read?.graph.state, read?.services], ['down', view().services], at);
+  }
+});
+
+test('응답의 기준 시각이 UTC 시각이 아니면 null', () => {
+  for (const asOf of WRONG_TIMES) assert.equal(readHealth({ ...mockServicesHealth('', NOW), asOf }), null, asOf);
+});

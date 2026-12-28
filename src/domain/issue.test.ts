@@ -28,7 +28,7 @@ test('번호는 송금이면 요청번호, 문서면 문서번호', () => {
 test('필드가 빠지거나 종류와 대상이 어긋나면 받지 않는다', () => {
   assert.ok(hasIssueFields(heldIssue) && hasIssueFields(documentIssue));
   for (const key of Object.keys(heldIssue)) assert.equal(hasIssueFields({ ...heldIssue, [key]: undefined }), false, key);
-  for (const over of [{ type: 'DOCUMENT' }, { targetId: null }, { requestNo: null }, { reason: null }, { since: 'x' }, { elapsedSeconds: -1 }]) {
+  for (const over of [{ type: 'DOCUMENT' }, { targetId: null }, { requestNo: null }, { reason: null }, { since: null }, { elapsedSeconds: -1 }]) {
     assert.equal(hasIssueFields({ ...heldIssue, ...over }), false, JSON.stringify(over));
   }
   assert.equal(hasIssueFields({ ...documentIssue, docNo: null }), false);

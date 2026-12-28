@@ -3,7 +3,8 @@
 // F-ADM-02: 원본을 못 읽은 값은 0건으로 바꾸지 않는다. 서버가 값을 줬어도 그 서비스가 unavailable 이거나 합계가 맞지 않으면 못 불러옴(null)으로 본다.
 
 import type { ActiveContractStatus, AdminDashboardResponse, Issue, StatusCount } from '../types/operations.ts';
-import { hasIssueFields, isKnownIssue, oldestFirst } from './issue.ts';
+import { isUtcTime } from '../lib/day.ts';
+import { hasIssueFields, readIssues } from './issue.ts';
 
 /** 확정 62 의 다섯 상태. 순서와 이름은 피그마 02 */
 export const ACTIVE_STATUSES: readonly { status: ActiveContractStatus; label: string }[] = [
@@ -55,7 +56,7 @@ const isListOrNull = (value: unknown): value is unknown[] | null => value === nu
 export function readDashboard(raw: unknown): DashboardView | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const v = raw as Record<string, unknown>;
-  if (typeof v.asOf !== 'string' || Number.isNaN(Date.parse(v.asOf)) || !Array.isArray(v.unavailable)) return null;
+  if (!isUtcTime(v.asOf) || !Array.isArray(v.unavailable)) return null;
   const { members, activeContracts, concludedThisMonth, issueTotalCount: total, issueSummary: summary, statusDistribution, issues: items } = v;
   if (!isCountOrNull(members) || !isCountOrNull(activeContracts) || !isCountOrNull(concludedThisMonth) || !isCountOrNull(total)) return null;
   if (!isSummary(summary) || !isListOrNull(statusDistribution) || !isListOrNull(items) || !(items ?? []).every(hasIssueFields)) return null;
@@ -73,7 +74,7 @@ export function readDashboard(raw: unknown): DashboardView | null {
   const delayed = summary?.delayed ?? null;
   const failed = summary?.failed ?? null;
   // 모르는 종류의 줄은 보이지 않으므로 합계도 말하지 않는다
-  const issues = items === null ? null : oldestFirst(items.filter(isKnownIssue));
+  const issues = items === null ? null : readIssues(items);
   const whole = issueSourcesDown.length === 0 && issues?.length === items?.length && total !== null && delayed !== null && failed !== null && delayed + failed === total;
 
   return {

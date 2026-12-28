@@ -1,6 +1,7 @@
 // 서비스 상태 규칙 · 주인: 진성민
 // F-ADM-08, 확정 47, 48. 확인하지 못한 것을 정상으로 보이지 않는다: 빠진 서비스와 모르는 상태는 「확인 전」이다.
 
+import { isUtcTime } from '../lib/day.ts';
 import type { AdminServicesHealthResponse, ServiceStatus } from '../types/operations.ts';
 import type { StatusTone } from '../ui/theme.ts';
 
@@ -25,13 +26,14 @@ export const SERVICE_STATUS: Record<ServiceStatus, { label: string; tone: Status
 
 export type ServiceView = { name: string; label: string; status: ServiceStatus; responseMs: number | null };
 
-const isTime = (value: unknown): value is string => typeof value === 'string' && !Number.isNaN(Date.parse(value));
-
-/** 다섯 필드가 모두 있어야 한다. null 은 답이 없을 때의 responseMs 와, 아직 확인하지 않은 서비스의 두 시각만 */
+/**
+ * 다섯 필드가 모두 있어야 한다. null 은 답이 없을 때의 responseMs 와, 아직 확인하지 않은 서비스의 두 시각만.
+ * 시각은 글자인지만 본다. 한 곳의 시각이 틀렸다고 여덟 곳을 모두 못 보게 하지 않고, readHealth 가 그 서비스만 확인 전으로 둔다
+ */
 function hasServiceFields(value: unknown): value is AdminServicesHealthResponse['services'][number] {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
-  const time = (at: unknown) => isTime(at) || (v.status === 'UNKNOWN' && at === null);
+  const time = (at: unknown) => typeof at === 'string' || (v.status === 'UNKNOWN' && at === null);
   return typeof v.name === 'string' && typeof v.status === 'string' && (v.responseMs === null || typeof v.responseMs === 'number') && time(v.checkedAt) && time(v.since);
 }
 
@@ -52,7 +54,7 @@ function webUrl(value: string): string | null {
 
 /**
  * 끼워 넣을 주소(embedUrl)에는 15분짜리 토큰이 있다. 이번 화면은 그래프를 끼워 넣지 않으므로 받았는지만 보고 주소는 남기지 않는다.
- * 약속한 모양이 아니면 undefined
+ * 약속한 모양이 아니면 undefined. 기한을 읽지 못하면 주소를 쓸 수 있는지 몰라 못 불러온 것으로 본다
  */
 function readGraph(value: unknown): GraphView | undefined {
   if (value === null) return { state: 'none', linkUrl: null };
@@ -60,21 +62,22 @@ function readGraph(value: unknown): GraphView | undefined {
   const { embedUrl, expiresAt, linkUrl } = value as Record<string, unknown>;
   if (typeof linkUrl !== 'string') return undefined;
   if (embedUrl === null && expiresAt === null) return { state: 'down', linkUrl: webUrl(linkUrl) };
-  return typeof embedUrl === 'string' && isTime(expiresAt) ? { state: 'ready', linkUrl: webUrl(linkUrl) } : undefined;
+  if (typeof embedUrl !== 'string' || typeof expiresAt !== 'string') return undefined;
+  return { state: isUtcTime(expiresAt) ? 'ready' : 'down', linkUrl: webUrl(linkUrl) };
 }
 
 /** API-ADM-08 응답을 여덟 곳의 화면 값으로. 약속한 모양이 아니면 null */
 export function readHealth(raw: unknown): HealthView | null {
   const { services: list, asOf, grafana } = (raw ?? {}) as Partial<AdminServicesHealthResponse>;
-  if (!isTime(asOf) || !Array.isArray(list) || !list.every(hasServiceFields)) return null;
+  if (!isUtcTime(asOf) || !Array.isArray(list) || !list.every(hasServiceFields)) return null;
   const graph = readGraph(grafana);
   if (!graph) return null;
   let checkedAt: string | null = null;
   const services = SERVICES.map(({ name, label }): ServiceView => {
     const item = list.find((s) => s.name === name);
-    const status = item && Object.hasOwn(SERVICE_STATUS, item.status) ? item.status : 'UNKNOWN';
     const at = item?.checkedAt;
-    if (typeof at === 'string' && (checkedAt === null || Date.parse(at) > Date.parse(checkedAt))) checkedAt = at;
+    const status = item && isUtcTime(at) && Object.hasOwn(SERVICE_STATUS, item.status) ? item.status : 'UNKNOWN';
+    if (isUtcTime(at) && (checkedAt === null || Date.parse(at) > Date.parse(checkedAt))) checkedAt = at;
     const answered = status === 'UP' || status === 'SLOW';
     return { name, label, status, responseMs: answered ? (item?.responseMs ?? null) : null };
   });

@@ -39,3 +39,14 @@ test('명세의 필드가 하나라도 빠지면 null(BAD_RESPONSE)', () => {
   }
   for (const bad of [null, '', []]) assert.equal(readIssueList(bad), null);
 });
+
+test('기준 시각이 UTC 시각이 아니면 null, 한 줄의 시각이 틀리면 그 시각만 비우고 맨 위에 둔다', () => {
+  const data = raw();
+  for (const at of ['2026-02-30T10:00:00Z', '2026-12-19T05:32:00', '2026-12-19T14:32:00+09:00', '곧']) {
+    assert.equal(readIssueList({ ...data, asOf: at }), null, at);
+    const items = data.items.map((item) => (item.targetId === 5431 ? { ...item, since: at } : item));
+    const view = readIssueList({ ...data, items });
+    assert.deepEqual(view?.issues.map((i) => i.targetId), [5431, 7018, 5201, 5412, 5388], at);
+    assert.deepEqual([view?.issues[0].since, view?.total, view?.missing], ['', 5, 0], at);
+  }
+});
