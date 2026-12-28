@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mockServicesHealth } from '../api/mock/fixtures/services.ts';
+import { healthLine, readHealth, settleHealth, STALE_AFTER_MS } from './service.ts';
+
+const NOW = Date.parse('2026-12-19T05:32:00Z');
+const view = (scenario = '') => readHealth(mockServicesHealth(scenario, NOW))!;
+
+test('gateway 부터 admin 까지 여덟 곳(확정 47)', () => {
+  assert.deepEqual(view().services.map((s) => s.name), ['gateway', 'user', 'contract', 'trade', 'document', 'notification', 'ai', 'admin']);
+});
+
+test('응답에서 빠진 서비스와 모르는 상태는 정상이 아니라 확인 전이다', () => {
+  const raw = mockServicesHealth('', NOW);
+  const services = raw.services.filter((s) => s.name !== 'ai').map((s) => (s.name === 'user' ? { ...s, status: 'OK' } : s));
+  const read = readHealth({ ...raw, services })!;
+  assert.deepEqual(read.services.filter((s) => s.status === 'UNKNOWN').map((s) => s.name), ['user', 'ai']);
+  assert.equal(healthLine(read.services).tone, 'gry');
+});
+
+test('응답 없음과 확인 전에는 응답 시간을 보이지 않는다', () => {
+  const raw = mockServicesHealth('mixed', NOW);
+  const read = readHealth({ ...raw, services: raw.services.map((s) => ({ ...s, responseMs: 50 })) })!;
+  assert.equal(read.services.find((s) => s.name === 'ai')?.responseMs, null);
+});
+
+test('한 줄 요약: 응답 없음, 느림, 확인 전 순서로 무거운 것을 말한다', () => {
+  assert.deepEqual(healthLine(view().services), { tone: 'grn', text: '서비스 8개 모두 정상', names: '관문, 회원, 계약, 송금, 문서, 알림, 도우미, 관리자' });
+  assert.deepEqual(healthLine(view('user').services), { tone: 'red', text: '서비스 8개 중 1개가 답하지 않아요', names: '회원' });
+  assert.equal(healthLine(view('mixed').services).names, '응답 없음 도우미 / 느림 문서');
+  assert.equal(healthLine(view('late').services).tone, 'yel');
+  assert.equal(healthLine(view('unknown').services).text, '서비스 8개 중 8개가 아직 확인 전이에요');
+});
+
+test('새로 받지 못한 지 90초가 되면 옛 정상을 확인 전으로 바꾼다', () => {
+  const up = view();
+  assert.equal(settleHealth(up, NOW, null), up);
+  assert.equal(settleHealth(up, NOW, NOW + STALE_AFTER_MS - 1), up);
+  assert.ok(settleHealth(up, NOW, NOW + STALE_AFTER_MS).services.every((s) => s.status === 'UNKNOWN' && s.responseMs === null));
+});
+
+test('확인한 시각이 하나도 없으면 null, 약속한 모양이 아니면 null', () => {
+  assert.equal(view('unknown').checkedAt, null);
+  assert.equal(view().checkedAt, '2026-12-19T05:32:00.000Z');
+  const raw = mockServicesHealth('', NOW);
+  const broken = Object.keys(raw.services[0]).map((key) => ({ ...raw, services: [{ ...raw.services[0], [key]: undefined }, ...raw.services.slice(1)] }));
+  for (const bad of [...broken, { ...raw, asOf: undefined }]) assert.equal(readHealth(bad), null);
+  for (const bad of [null, undefined, '', {}, { services: 'x' }]) assert.equal(readHealth(bad), null);
+});

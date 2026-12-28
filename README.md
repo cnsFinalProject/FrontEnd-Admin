@@ -37,6 +37,16 @@ npm run dev
 | `down01`, `audit01`, `forbid01`, `offline01`, `expire01` | 회원 서비스 무응답(07), 조회 기록 저장 실패(07b), 권한 없음, 연결 실패, 로그인 시간이 끝남(01c) |
 | `gone01`, `down02`, `audit02` | 검색은 되고 상세에서 없는 회원, 무응답, 기록 저장 실패 |
 
+**운영 현황(4.7.3)** 은 `/overview`다. 검색칸이 없는 화면은 로그인한 뒤 주소 끝에 `?mock=이름`을 붙여 상황을 고른다(목업일 때만). 숫자와 번호는 모두 지어낸 값이다.
+
+| `?mock=` | 화면 |
+| --- | --- |
+| 없음, `empty` | 정상(02), 모두 0건 |
+| `user`, `contract`, `trade`, `document`, `all` | 그 서비스가 답하지 않음(02b), 네 곳 모두 |
+| `mixed`, `late`, `unknown`, `nohealth` | 응답 없음과 느림, 느림, 확인 전, 맨 위 한 줄만 실패 |
+| `slow` | 3초 뒤에 답함(02c) |
+| `down`, `forbid`, `offline`, `expire` | 화면 전체 실패(07), 권한 없음, 연결 실패, 로그인 시간이 끝남(01c) |
+
 ## 스크립트
 
 | 명령 | 하는 일 |
@@ -89,10 +99,13 @@ src/
   features/login/               01 로그인(ADM01Login), 계정 권한 표
   features/layout/              왼쪽 메뉴(AdminLayout), 화면마다 쓰는 위쪽 제목과 이름, 역할, 로그아웃(Screen)
   features/members/             04 회원 조회(ADM04Members)
+  features/overview/            02 운영 현황(ADM02Overview)
+  features/services/            서비스 상태를 30초마다 받는 훅
   features/placeholder/         화면 자리(4.7.3~4.7.9에서 바꿈)
   api/client.ts                 fetch 래퍼, 401 자동 갱신
   api/auth.ts                   로그인, 로그아웃(API-ADM-01, 10)
   api/members.ts                회원 조회, 상세(API-ADM-03, 11)
+  api/dashboard.ts, services.ts  운영 현황(API-ADM-02), 서비스 상태(API-ADM-08)
   api/config.ts                 VITE_ 환경 값
   api/mock/                     목업 틀(mockCall)과 fixtures
   lib/session.ts                토큰 저장(sessionStorage는 이 파일만 다룸)
