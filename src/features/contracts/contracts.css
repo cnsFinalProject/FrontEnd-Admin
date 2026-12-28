@@ -1,0 +1,600 @@
+/* 05 계약(2277:4381) 1440 x 900 실측: 찾기 줄 150 에서 시작, 검색칸 560, 목록 판 226 부터 640 높이, 머리 46, 줄 76 */
+.contracts--error {
+  margin-top: 24px;
+}
+
+.contracts--error .error-panel {
+  min-height: 702px;
+}
+
+.contracts__bar {
+  margin-top: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.contracts__number {
+  flex: 0 1 560px;
+  min-width: 0;
+}
+
+.condition {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0 20px;
+  min-height: 52px;
+}
+
+.condition__label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  color: var(--color-muted);
+}
+
+.condition__status,
+.condition__days,
+.condition__button {
+  height: 38px;
+  border: 1.33px solid var(--color-olive);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.condition__status {
+  width: 112px;
+  padding: 0 10px 0 14px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.condition__status.is-on {
+  background: var(--color-olive);
+  color: var(--color-surface);
+}
+
+.condition__status option {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.condition__days {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 16px 0 12px;
+  letter-spacing: -0.5px;
+}
+
+.condition__days.is-error {
+  border-color: var(--status-red-solid);
+}
+
+.condition__days input {
+  width: 118px;
+  height: 28px;
+  padding: 0 2px 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font-size: 14px;
+}
+
+.condition__days input + input {
+  margin-left: 4px;
+}
+
+.condition__button {
+  width: 68px;
+  border-radius: var(--radius-input);
+  font-weight: 800;
+  color: var(--color-olive);
+}
+
+.condition__button:hover,
+.contracts__more:hover {
+  background: var(--color-chip);
+}
+
+.condition__error {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--status-red-fg);
+}
+
+.contracts__list {
+  margin-top: 24px;
+  min-height: 640px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-plate);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-plate);
+}
+
+/* 칸 폭은 1252 에서 잰 비율. 금액 칸(피그마에 없음)만큼 문서번호와 시각 칸을 줄였다 */
+.contract-table,
+.installments {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+}
+
+.contract-table th,
+.contract-table td {
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+}
+
+.contract-table thead th {
+  height: 46px;
+  background: var(--color-dark-raised);
+  color: var(--color-surface);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.contract-table thead th:nth-child(1) {
+  width: 19%;
+}
+
+.contract-table thead th:nth-child(2) {
+  width: 13%;
+}
+
+.contract-table thead th:nth-child(3) {
+  width: 9%;
+}
+
+.contract-table thead th:nth-child(4) {
+  width: 14%;
+}
+
+.contract-table tbody tr {
+  height: 76px;
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.contract-table tbody th {
+  padding-left: 8px;
+}
+
+.contract-table__open {
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--color-olive);
+}
+
+.contract-table__open:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.contracts__foot {
+  flex: 1;
+  min-height: 76px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  color: var(--color-muted);
+}
+
+.contracts__foot > p:first-child {
+  margin-right: auto;
+}
+
+.contracts__more-error {
+  color: var(--status-red-fg);
+}
+
+.contracts__more,
+.contract__retry {
+  height: 40px;
+  padding: 0 20px;
+  border: 1.33px solid var(--color-olive);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--color-olive);
+}
+
+.contracts__empty {
+  padding: 60px 56px;
+}
+
+.contracts__empty h2 {
+  margin-bottom: 14px;
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -2px;
+  line-height: 50px;
+}
+
+.contracts__empty p {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 27px;
+  letter-spacing: -0.8px;
+  color: var(--color-muted);
+}
+
+/* 05b, 05c 상세: 왼쪽 824, 오른쪽 400, 사이 28. 판 높이 150, 84, 428 / 254, 428 */
+.contract {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 824fr) minmax(0, 400fr);
+  gap: 28px;
+}
+
+.contract__column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.contract-money {
+  height: 150px;
+  padding: 20px 28px 0 24px;
+  display: flex;
+  justify-content: space-between;
+  border-radius: var(--radius-tile);
+  background: var(--color-action);
+  box-shadow: var(--shadow-tile-dark);
+  color: var(--color-surface);
+}
+
+.contract-money h2,
+.contract-money dt {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+  letter-spacing: -0.7px;
+  color: var(--color-on-dark);
+}
+
+.contract-money__big {
+  height: 72px;
+  display: flex;
+  align-items: baseline;
+  font-size: 60px;
+  font-weight: 900;
+  line-height: 72px;
+  letter-spacing: -2px;
+  white-space: nowrap;
+}
+
+.contract-money__big span {
+  font-size: 26px;
+  letter-spacing: -1px;
+}
+
+.contract-money__note {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--color-on-dark);
+}
+
+.contract-money__sides {
+  flex: 0 1 436px;
+  min-width: 0;
+  margin: 8px 0 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.contract-money__sides div {
+  height: 94px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--color-action-raised);
+}
+
+.contract-money__sides dt {
+  font-size: 14px;
+}
+
+.contract-money__sides dd {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 34px;
+  letter-spacing: -1px;
+  white-space: nowrap;
+}
+
+/* 1200 폭에서 검색칸 안내가 잘리지 않고 금액이 넘치지 않게 */
+@media (max-width: 1300px) {
+  .contracts__bar {
+    gap: 12px;
+  }
+
+  .condition {
+    column-gap: 10px;
+  }
+
+  .contract-money__sides {
+    flex-basis: 330px;
+    gap: 10px;
+  }
+
+  .contract-money__sides div {
+    padding-inline: 14px;
+  }
+
+  .contract-money__sides dd {
+    font-size: 20px;
+  }
+
+  .contract-money__big {
+    font-size: 48px;
+  }
+}
+
+.contract-disburse {
+  height: 84px;
+  padding: 0 24px;
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.contract-disburse h2 {
+  margin-right: 14px;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.8px;
+  color: var(--color-ink);
+}
+
+/* 채운 알약도 표와 송금 줄에서는 작은 크기 그대로 */
+.contract-disburse .status-pill.is-solid,
+.installments .status-pill.is-solid {
+  height: 30px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+.contract-disburse__no {
+  margin-left: auto;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-olive);
+}
+
+.contract__installments,
+.contract__info {
+  flex: 1;
+  min-height: 428px;
+  padding: 20px 22px;
+}
+
+.contract__installments .panel__side {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-caption);
+}
+
+.installments {
+  margin-top: 14px;
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  overflow: hidden;
+}
+
+.installments th,
+.installments td {
+  padding: 0 0 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+}
+
+.installments thead th {
+  height: 42px;
+  background: var(--color-dark-raised);
+  color: var(--color-surface);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.installments tbody tr {
+  height: 56px;
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.installments tbody th {
+  font-weight: 800;
+}
+
+.installments th:nth-child(1) {
+  width: 12%;
+}
+
+.installments th:nth-child(2),
+.installments th:nth-child(4) {
+  width: 17%;
+}
+
+.installments th:nth-child(3) {
+  width: 15%;
+}
+
+.installments th:nth-child(5) {
+  width: 15%;
+}
+
+.installments th:nth-child(3),
+.installments td:nth-child(3) {
+  padding: 0 14px 0 0;
+  text-align: right;
+}
+
+.installments .is-paid {
+  color: var(--status-grn-fg);
+}
+
+.installments .is-overdue {
+  color: var(--status-red-fg);
+}
+
+.contract__skeletons {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.contract__notice {
+  margin-top: 20px;
+  padding: 22px 24px 28px;
+  border: 1.33px solid var(--status-blue-line);
+  border-radius: 16px;
+  background: var(--status-blue-soft);
+}
+
+.contract__notice.is-red {
+  border-color: var(--status-red-line);
+  background: var(--status-red-soft);
+}
+
+.contract__notice h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 30px;
+  letter-spacing: -1px;
+}
+
+.contract__notice p {
+  margin-top: 6px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: -0.7px;
+  color: var(--color-muted);
+}
+
+.contract__retry {
+  margin-top: 16px;
+}
+
+.contract__parties {
+  min-height: 254px;
+  padding: 20px 22px;
+}
+
+.contract__small {
+  margin-top: 18px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+  color: var(--color-caption);
+}
+
+.contract-facts {
+  margin: 8px 0 0;
+}
+
+.contract-facts div {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.contract-facts div:not(:last-child),
+.contract-facts.is-party div {
+  border-bottom: 1px solid var(--color-line-divider);
+}
+
+.contract-facts dt {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.7px;
+  color: var(--color-muted);
+}
+
+.contract-facts dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+}
+
+.contract-facts.is-party {
+  margin-top: 13px;
+}
+
+.contract-facts.is-party div {
+  min-height: 62px;
+  justify-content: flex-start;
+}
+
+.contract-facts.is-party dt {
+  width: 94px;
+}
+
+.contract-facts.is-party dd {
+  font-size: 17px;
+}
+
+.contract__log {
+  margin-top: auto;
+  height: 48px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: var(--radius-control);
+  background: var(--color-action);
+  color: var(--color-surface);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.6px;
+}
+
+.contract__log strong {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0;
+}

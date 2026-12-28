@@ -3,6 +3,7 @@
 import type { ReactElement } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router';
 import { MENU, HOME_PATH, LOGIN_PATH, type MenuKey } from '../domain/menu.ts';
+import { ADM05Contracts } from '../features/contracts/ADM05Contracts.tsx';
 import { AdminLayout } from '../features/layout/AdminLayout.tsx';
 import { ADM01Login } from '../features/login/ADM01Login.tsx';
 import { ADM04Members } from '../features/members/ADM04Members.tsx';
@@ -12,6 +13,7 @@ import { NotFound, RouteError } from './RouteError.tsx';
 
 /** 만든 화면. 여기 없는 메뉴는 자리 화면을 보인다 */
 const SCREENS: Partial<Record<MenuKey, ReactElement>> = {
+  contracts: <ADM05Contracts />,
   members: <ADM04Members />,
 };
 
