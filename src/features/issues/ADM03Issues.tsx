@@ -3,8 +3,8 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
 import otter from '../../assets/otter/pose_mag.png';
-import { ISSUE_KINDS, kindNames, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
-import { countOfKind, type IssueListView } from '../../domain/issueList.ts';
+import { ISSUE_KINDS, kindNames, noneText, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
+import { countOfKind, isZeroUnknown, type IssueListView } from '../../domain/issueList.ts';
 import { pageErrorView } from '../../domain/pageError.ts';
 import { clock } from '../../lib/koreanTime.ts';
 import { LIVE_QUERY } from '../../lib/liveQuery.ts';
@@ -29,6 +29,8 @@ export function ADM03Issues() {
   const [asking, setAsking] = useState<Issue | null>(null);
   /** 03e 를 닫은 목록 */
   const [closedRead, setClosedRead] = useState(0);
+  /** 「다시 불러오기」를 누르거나 재반환 결과 창을 닫은 횟수. 누른 버튼이나 그 줄이 사라져도 초점을 잃지 않게 제목으로 옮긴다 */
+  const [reloads, setReloads] = useState(0);
   const { data, error, refetch } = query;
 
   // 다른 화면에 있는 동안 온 결과도 돌아오면 보인다. 확인하기 전에는 버튼이 열리지 않는다
@@ -38,45 +40,54 @@ export function ADM03Issues() {
   const request = issue ? requests.get(issue.targetId) : undefined;
 
   function reload() {
+    setReloads((n) => n + 1);
+    void refetch();
+  }
+
+  function reloadAfterReturn() {
     if (issue) markReturnSeen(issue.targetId);
     setAsking(null);
-    void refetch();
+    reload();
   }
 
   return (
     <>
-      <IssuesScreen query={query} requests={requests} onRetry={setAsking} />
+      <IssuesScreen query={query} requests={requests} reloads={reloads} onReload={reload} onRetry={setAsking} />
       {issue ? (
         <ReturnDialog
           key={`${issue.targetId}-${issue === held ? 'held' : 'ask'}`}
           issue={issue}
           state={request?.state ?? (issue === held ? 'still-held' : null)}
-          onClose={() => (issue === held && data ? setClosedRead(data.read) : setAsking(null))}
-          onReload={reload}
+          onClose={(sent) => {
+            if (issue === held && data) setClosedRead(data.read);
+            else setAsking(null);
+            // 보내는 동안 줄의 버튼이 글로 바뀌었다 다시 생겨, 한 번 보낸 뒤에는 「다시 하기」 뒤 취소해도 초점이 돌아갈 곳이 없다
+            if (sent) setReloads((n) => n + 1);
+          }}
+          onReload={reloadAfterReturn}
         />
       ) : null}
     </>
   );
 }
 
-type ScreenProps = { query: UseQueryResult<IssuesData, ApiError>; requests: ReturnRequests; onRetry: (issue: Issue) => void };
+type ScreenProps = {
+  query: UseQueryResult<IssuesData, ApiError>;
+  requests: ReturnRequests;
+  reloads: number;
+  onReload: () => void;
+  onRetry: (issue: Issue) => void;
+};
 
-function IssuesScreen({ query: { data, error, isFetching, refetch }, requests, onRetry }: ScreenProps) {
+function IssuesScreen({ query: { data, error, isFetching }, requests, reloads, onReload, onRetry }: ScreenProps) {
   const role = useSession()?.operator.role;
   const [kind, setKind] = useState<IssueKind | null>(null);
-  /** 「다시 불러오기」를 누른 횟수. 누른 버튼이 사라져도 초점을 잃지 않게 제목으로 옮긴다 */
-  const [reloads, setReloads] = useState(0);
-
-  function reload() {
-    setReloads((n) => n + 1);
-    void refetch();
-  }
 
   if (error) {
     const view = pageErrorView(error, { object: '이상 건을', service: '관리자 서비스' });
     return (
       <Screen title="이상 건" sub="결과를 보여 주지 못하고 있어요" focusTitle={reloads}>
-        <ErrorPanel title={view.title} lines={view.lines} note={view.note} traceId={error.traceId} onAction={view.action ? reload : undefined} />
+        <ErrorPanel title={view.title} lines={view.lines} note={view.note} traceId={error.traceId} onAction={view.action ? onReload : undefined} />
       </Screen>
     );
   }
@@ -88,7 +99,7 @@ function IssuesScreen({ query: { data, error, isFetching, refetch }, requests, o
         ? { sub: '모두 불러왔고, 확인할 건이 없어요', title: '지금 볼 이상 건이 없어요', text: '송금과 문서를 모두 확인했어요.' }
         : {
             sub: '모으고 있는 종류에는 확인할 건이 없어요',
-            title: `${kindNames((key) => !waiting.includes(key))} 건이 없어요`,
+            title: noneText((key) => !waiting.includes(key)),
             text: `${kindNames((key) => waiting.includes(key))} 건은 ${NOT_COLLECTED_TEXT}. 없다는 뜻이 아니에요.`,
           };
     return (
@@ -96,6 +107,7 @@ function IssuesScreen({ query: { data, error, isFetching, refetch }, requests, o
         <section className="issues-none">
           <h2>{none.title}</h2>
           <p>{none.text}</p>
+          <p>목록에서 빠져도 처리 중일 수 있어요. 재반환한 건은 거래에서 확인해 주세요.</p>
           <small>{clock(data.asOf)}에 불러옴</small>
           <img src={otter} alt="" width={360} height={360} />
         </section>
@@ -110,7 +122,7 @@ function IssuesScreen({ query: { data, error, isFetching, refetch }, requests, o
       sub={
         data ? (
           <>
-            오래된 것부터 보여요. <strong>끝나면 목록에서 빠져요</strong>
+            오래된 것부터 보여요. <strong>목록에서 빠져도 처리 중일 수 있어요</strong>
           </>
         ) : (
           <span role="status">이상 건을 불러오고 있어요</span>
@@ -129,14 +141,14 @@ function IssuesScreen({ query: { data, error, isFetching, refetch }, requests, o
               return (
                 <Chip key={key} on={kind === key} onClick={() => setKind(key)} tone={ISSUE_KINDS[key].tone}>
                   {ISSUE_KINDS[key].label}
-                  {count === undefined ? '' : data?.uncollected.includes(key) ? ` ${NOT_COLLECTED_TEXT}` : count === null ? ' 못 불러옴' : ` ${count}`}
+                  {count === undefined ? '' : data?.uncollected.includes(key) ? ` ${NOT_COLLECTED_TEXT}` : count === null ? ' 못 불러옴' : data && count === 0 && isZeroUnknown(data) ? '' : ` ${count}`}
                 </Chip>
               );
             })}
             <span className="issues__order">오래된 순</span>
           </div>
           {data && data.total === null ? (
-            <PartialNotice view={data} busy={isFetching} onReload={reload} />
+            <PartialNotice view={data} busy={isFetching} onReload={onReload} />
           ) : null}
           <IssueTable
             issues={shown}
@@ -166,16 +178,18 @@ function Title({ total }: { total: number | null }) {
 function emptyText(view: IssueListView, kind: IssueKind | null): string {
   if (kind !== null && view.uncollected.includes(kind)) return `${ISSUE_KINDS[kind].label} 건은 ${NOT_COLLECTED_TEXT}`;
   if (kind === null || countOfKind(view, kind) === null || view.missing > 0) return '불러오지 못한 건이 있어 0건인지 알 수 없어요';
-  return `${ISSUE_KINDS[kind].label} 건이 없어요`;
+  if (view.mismatch) return '받은 건수가 맞지 않아 0건인지 알 수 없어요';
+  return noneText((key) => key === kind);
 }
 
 function PartialNotice({ view, busy, onReload }: { view: IssueListView; busy: boolean; onReload: () => void }) {
   const names = view.sourcesDown.map((name) => SOURCE_NAMES[name]).join(', ');
+  const countsOnly = !names && view.missing === 0;
   return (
     <div className="issues-partial" role="status">
       <p>
-        <strong>{names ? `${names} 서비스가 답하지 않아 일부만 보여요` : `${view.missing}건을 읽지 못해 일부만 보여요`}</strong>
-        <span>빠진 건이 0건이라는 뜻이 아니에요</span>
+        <strong>{names ? `${names} 서비스가 답하지 않아 일부만 보여요` : countsOnly ? '받은 건수가 맞지 않아 모두 몇 건인지 몰라요' : `${view.missing}건을 읽지 못해 일부만 보여요`}</strong>
+        <span>{countsOnly ? '아래 줄은 받은 그대로예요' : '빠진 건이 0건이라는 뜻이 아니에요'}</span>
       </p>
       <button type="button" onClick={onReload} disabled={busy}>
         다시 불러오기

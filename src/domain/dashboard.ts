@@ -77,11 +77,14 @@ export function readDashboard(raw: unknown): DashboardView | null {
   const failed = summary?.failed ?? null;
   // 모르는 종류의 줄은 보이지 않으므로 합계도 말하지 않는다
   const issues = items === null ? null : readIssues(items);
-  const whole = issueSourcesDown.length === 0 && issues?.length === items?.length && total !== null && delayed !== null && failed !== null && delayed + failed === total;
-
-  // 목록은 일부만 올 수 있다. 목록에 없어도 서버가 지연으로 센 건이 더 있으면 어느 종류인지 몰라 「모으지 않아요」라고 하지 않는다
-  const counts = { delayed, failed };
   const shown = (group: 'delayed' | 'failed') => (issues ?? []).filter((issue) => ISSUE_KINDS[issue.issueKind].group === group).length;
+  const allRead = issueSourcesDown.length === 0 && issues?.length === items?.length;
+  const summed = total !== null && delayed !== null && failed !== null && delayed + failed === total;
+  // 목록은 일부만 올 수 있어 건수보다 짧아도 된다. 건수보다 많이 왔거나, 건수는 있는데 한 줄도 없으면 어느 쪽도 믿을 수 없다
+  const fits = shown('delayed') <= (delayed ?? 0) && shown('failed') <= (failed ?? 0) && !(items?.length === 0 && total !== 0);
+
+  // 목록에 없어도 서버가 지연으로 센 건이 더 있으면 어느 종류인지 몰라 「모으지 않아요」라고 하지 않는다
+  const counts = { delayed, failed };
   const issueUncollected = uncollectedKinds(issues ?? [], issueSourcesDown).filter((kind) => {
     const { group } = ISSUE_KINDS[kind];
     return (counts[group] ?? 0) <= shown(group);
@@ -93,7 +96,7 @@ export function readDashboard(raw: unknown): DashboardView | null {
     active,
     concluded: down.has('contract') ? null : concludedThisMonth,
     distribution,
-    issueCounts: whole ? { total, delayed, failed } : null,
+    issueCounts: allRead && summed && fits ? { total, delayed, failed } : null,
     issues: issueSourcesDown.length === 2 ? null : issues,
     issueSourcesDown,
     issueUncollected,

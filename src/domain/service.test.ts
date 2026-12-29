@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mockServicesHealth } from '../api/mock/fixtures/services.ts';
-import { healthLine, healthSummary, readHealth, asUnknown, isStaleAt, STALE_AFTER_MS } from './service.ts';
+import { healthLine, healthStrip, healthSummary, readHealth, asUnknown, isStaleAt, STALE_AFTER_MS } from './service.ts';
 
 const NOW = Date.parse('2026-12-19T05:32:00Z');
 const view = (scenario = '') => readHealth(mockServicesHealth(scenario, NOW))!;
@@ -92,4 +92,13 @@ test('화면에 쓰지 않는 since 와 그래프 기한이 틀려도 서비스 
 
 test('응답의 기준 시각이 UTC 시각이 아니면 null', () => {
   for (const asOf of WRONG_TIMES) assert.equal(readHealth({ ...mockServicesHealth('', NOW), asOf }), null, asOf);
+});
+
+test('운영 현황 한 줄: 권한이 없어지면 앞서 받은 정상을 보이지 않고, 다른 실패는 앞의 상태를 둔다', () => {
+  const { services } = view();
+  assert.equal(healthStrip(services, null)?.tone, 'grn');
+  assert.equal(healthStrip(services, { status: 503 })?.tone, 'grn');
+  assert.deepEqual([healthStrip(services, { status: 403 })?.tone, healthStrip(services, { status: 403 })?.text.includes('권한')], ['gry', true]);
+  assert.equal(healthStrip(undefined, { status: 503 })?.tone, 'gry');
+  assert.equal(healthStrip(undefined, null), null);
 });

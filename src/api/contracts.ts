@@ -109,7 +109,7 @@ export async function listContracts({ filter, cursor, shown }: ContractPage): Pr
         mockCall(() => mockListContracts(query), mockContractDelay(filter)),
       )
     : await request<AdminContractListResponse>('/admin/contracts', { query });
-  if (!Array.isArray(result?.items) || !result.items.every(isSummary) || !isCount(result.totalCount) || !orNull(isText)(result.nextCursor)) {
+  if (!Array.isArray(result?.items) || !result.items.every(isSummary) || !isCount(result.totalCount) || result.totalCount < result.items.length || !orNull(isText)(result.nextCursor)) {
     throw badResponse();
   }
   const wanted = filter.contractNo;

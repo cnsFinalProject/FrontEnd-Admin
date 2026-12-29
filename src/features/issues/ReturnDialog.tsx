@@ -12,7 +12,8 @@ type Props = {
   issue: Issue;
   /** 보낸 뒤의 상태(lib/returnRequests.ts). 03e 는 still-held, 아직 보내지 않았으면 null */
   state: ReturnRequest['state'] | 'still-held' | null;
-  onClose: () => void;
+  /** sent = 한 번이라도 보냈거나 결과를 보고 닫음. 보내기 전에 취소했으면 false 이고 초점은 누른 버튼으로 돌아간다 */
+  onClose: (sent: boolean) => void;
   /** 결과를 확인하러 목록을 새로 본다 */
   onReload: () => void;
 };
@@ -23,6 +24,8 @@ export function ReturnDialog({ issue, state, onClose, onReload }: Props) {
   const [text, setText] = useState('');
   /** 이번 요청이 실행되지 않은 답 */
   const [refused, setRefused] = useState<RetryOutcome | null>(null);
+  /** 이 창에서 보낸 적이 있음. 「다시 하기」로 refused 를 지워도 남는다 */
+  const [sent, setSent] = useState(false);
   const reason = readReason(text);
   const sending = state === 'sending';
   const outcome = sending ? null : (state ?? refused);
@@ -51,6 +54,7 @@ export function ReturnDialog({ issue, state, onClose, onReload }: Props) {
 
   async function submit() {
     if (sending || !reason) return;
+    setSent(true);
     const result = await sendReturn(issue, reason);
     if (result && result !== 'accepted' && result !== 'unknown') setRefused(result);
   }
@@ -59,7 +63,7 @@ export function ReturnDialog({ issue, state, onClose, onReload }: Props) {
     if (sending) return;
     const action = outcome && OUTCOMES[outcome].action;
     if (action === 'reload' || action === 'check') onReload();
-    else onClose();
+    else onClose(sent || outcome !== null);
   }
 
   return (

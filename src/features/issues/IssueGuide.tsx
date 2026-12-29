@@ -1,7 +1,7 @@
 // 이상 건 오른쪽 판: 지연과 실패 건수, 종류별 설명 · 주인: 진성민
 // 어떤 때 목록에 들어오는지는 F-ADM-06, 확정 42 를 따른다.
 import { ISSUE_KINDS, isGroupUncollected, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
-import { countOfGroup, type IssueListView } from '../../domain/issueList.ts';
+import { countOfGroup, isZeroUnknown, type IssueListView } from '../../domain/issueList.ts';
 import type { IssueKind } from '../../types/operations.ts';
 import { Skeleton } from '../../ui/Panel.tsx';
 
@@ -50,6 +50,8 @@ function Count({ label, tone, group, view }: { label: string; tone: 'blue' | 're
         </dd>
       ) : value === 0 && view && isGroupUncollected(view.uncollected, group) ? (
         <dd className="is-uncollected">{NOT_COLLECTED_TEXT}</dd>
+      ) : value === 0 && view && isZeroUnknown(view) ? (
+        <dd className="is-missing">알 수 없음</dd>
       ) : (
         <dd className={value === null ? 'is-missing' : undefined}>{value === null ? '못 불러옴' : value.toLocaleString('ko-KR')}</dd>
       )}

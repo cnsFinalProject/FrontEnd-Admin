@@ -1,15 +1,13 @@
 // 운영 현황 맨 위 서비스 상태 한 줄 · 주인: 진성민
 // 누르면 서비스 상태 화면으로 간다(F-ADM-02). 이 줄을 못 받아도 아래 숫자는 그대로 보인다.
 import { Link } from 'react-router';
-import { healthLine, type HealthLine } from '../../domain/service.ts';
+import { healthStrip } from '../../domain/service.ts';
 import { Skeleton } from '../../ui/Panel.tsx';
 import { useServicesHealth } from '../services/useServicesHealth.ts';
 
-const FAILED: HealthLine = { tone: 'gry', text: '서비스 상태를 불러오지 못했어요', names: '정상이라는 뜻이 아니에요' };
-
 export function HealthStrip() {
-  const { health, isError } = useServicesHealth();
-  const line = health ? healthLine(health.services) : isError ? FAILED : null;
+  const { health, error } = useServicesHealth();
+  const line = healthStrip(health?.services, error);
   return (
     <section className={`health-strip${line ? ` is-${line.tone}` : ''}`} aria-label="서비스 상태" aria-busy={!line}>
       {line ? (

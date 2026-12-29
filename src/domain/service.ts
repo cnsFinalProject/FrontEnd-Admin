@@ -2,6 +2,7 @@
 // F-ADM-08, 확정 47, 48. 확인하지 못한 것을 정상으로 보이지 않는다: 빠진 서비스와 모르는 상태는 「확인 전」이다.
 
 import { isUtcTime } from '../lib/day.ts';
+import type { ApiError } from '../types/index.ts';
 import type { AdminServicesHealthResponse, ServiceStatus } from '../types/operations.ts';
 import type { StatusTone } from '../ui/theme.ts';
 
@@ -111,6 +112,13 @@ export function healthLine(services: readonly ServiceView[]): HealthLine {
       ? items.map((s) => s.label).join(', ')
       : bad.map((group) => `${SERVICE_STATUS[group.status].label} ${group.items.map((s) => s.label).join(', ')}`).join(' / ');
   return { tone: SERVICE_STATUS[status].tone, text: `서비스 ${total}개 중 ${items.length}개가 ${ending}`, names };
+}
+
+/** 운영 현황 맨 위 한 줄에 보일 것. 권한이 없어졌으면 앞서 받은 「정상」을 보이지 않는다. 다른 실패는 받은 지 90초까지 앞의 상태를 둔다. 아직 답이 없으면 null */
+export function healthStrip(services: readonly ServiceView[] | undefined, error: Pick<ApiError, 'status'> | null): HealthLine | null {
+  if (error?.status === 403) return { tone: 'gry', text: '서비스 상태를 볼 수 있는 권한이 없어요', names: '정상이라는 뜻이 아니에요' };
+  if (services) return healthLine(services);
+  return error ? { tone: 'gry', text: '서비스 상태를 불러오지 못했어요', names: '정상이라는 뜻이 아니에요' } : null;
 }
 
 /** 08 「지금 상태」 옆 요약. 무거운 것부터, 모두 확인 전이면 한 문장 */

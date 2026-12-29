@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mockIssueList } from '../api/mock/fixtures/issues.ts';
 import { uncollectedKinds } from './issue.ts';
-import { countOfGroup, countOfKind, readIssueList } from './issueList.ts';
+import { countOfGroup, countOfKind, isZeroUnknown, readIssueList } from './issueList.ts';
 
 const NOW = Date.parse('2026-12-19T05:32:00Z');
 const raw = (scenario = '') => mockIssueList(scenario, NOW);
@@ -52,14 +52,29 @@ test('기준 시각이 UTC 시각이 아니면 null, 한 줄의 시각이 틀리
   }
 });
 
-test('서버가 반환 보류와 문서만 주면 나머지 종류는 0건이 아니라 아직 모으지 않는 것이다', () => {
+test('서버가 반환 보류와 문서만 주면 확인 중은 0건이고, 아직 모으지 않는 종류는 따로 알린다', () => {
   for (const scenario of ['held', 'empty']) {
     const view = readIssueList(raw(scenario))!;
     assert.deepEqual(view.uncollected, uncollectedKinds([], []), scenario);
     assert.equal(view.total, scenario === 'held' ? 2 : 0);
+    assert.deepEqual([countOfKind(view, 'DELAYED'), view.uncollected.includes('DELAYED')], [0, false], scenario);
   }
   // 서버가 그 종류를 주면 숨기지 않는다
   const full = readIssueList(raw())!;
   assert.deepEqual([full.uncollected, countOfKind(full, 'DELAYED'), countOfKind(full, 'BANK_MAINTENANCE_WAIT')], [[], 2, 1]);
   assert.deepEqual(readIssueList(raw('trade'))!.uncollected, []);
+});
+
+test('센 건수가 받은 줄보다 적으면 줄은 보이고 전체 건수는 말하지 않는다', () => {
+  const data = raw();
+  const view = readIssueList({ ...data, totalCount: 0 })!;
+  assert.deepEqual([view.issues.length, view.total, view.missing, view.mismatch], [5, null, 0, true]);
+  assert.equal(readIssueList(data)!.mismatch, false);
+  assert.equal(readIssueList({ ...data, totalCount: 7 })!.mismatch, false);
+});
+
+test('못 읽은 줄이 있거나 건수가 맞지 않으면 받은 줄에 없는 종류를 0건이라고 하지 않는다', () => {
+  const data = raw('held');
+  const unsure = (totalCount: number) => isZeroUnknown(readIssueList({ ...data, totalCount })!);
+  assert.deepEqual([unsure(2), unsure(1), unsure(3)], [false, true, true]);
 });

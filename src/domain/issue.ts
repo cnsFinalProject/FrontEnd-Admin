@@ -22,11 +22,10 @@ export const ISSUE_KINDS: Record<IssueKind, IssueKindView> = {
 };
 
 /**
- * trade 가 아직 모으지 않는 종류(INT-TR-06 은 먼저 반환 보류만 준다. 12.28 최다인). 0건을 「없음」이라고 하지 않고 「아직 모으지 않아요」로 보인다.
+ * trade 가 아직 모으지 않는 종류. INT-TR-06 은 반환 보류와 30분 넘게 확인 중인 송금(3.5.9, trade-service #71)을 준다. 0건을 「없음」이라고 하지 않고 「아직 모으지 않아요」로 보인다.
  * 그 작업이 끝나면 그 줄만 지운다. 여기 있어도 서버가 준 건은 그대로 보인다
  */
 const NOT_COLLECTED: readonly IssueKind[] = [
-  'DELAYED', // WBS 3.5.9
   'BANK_MAINTENANCE_WAIT', // WBS 3.6.8
 ];
 
@@ -44,6 +43,13 @@ export function isGroupUncollected(uncollected: readonly IssueKind[], group: Iss
 /** 「확인 중, 은행 점검 대기」. 화면의 종류 순서대로 */
 export function kindNames(has: (kind: IssueKind) => boolean): string {
   return (Object.keys(ISSUE_KINDS) as IssueKind[]).filter(has).map((kind) => ISSUE_KINDS[kind].label).join(', ');
+}
+
+/** 0건일 때의 글. 확인 중은 30분이 넘어야 목록에 와서, 기준 없이 「확인 중 건이 없어요」라고 하면 방금 접수한 재반환도 없다고 읽힌다 */
+export function noneText(has: (kind: IssueKind) => boolean): string {
+  const names = kindNames(has);
+  if (names === ISSUE_KINDS.DELAYED.label) return '30분 넘게 확인 중인 건이 없어요';
+  return `${names.replace(ISSUE_KINDS.DELAYED.label, '30분 넘게 확인 중')} 건이 없어요`;
 }
 
 /** 문서번호 앞 글자(기능명세 용어집 「문서번호」) */

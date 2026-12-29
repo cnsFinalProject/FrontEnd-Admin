@@ -18,11 +18,11 @@ export async function getIssues(): Promise<IssueListView> {
 
 /**
  * 재반환. 한 번만 보내고 저절로 다시 보내지 않는다(401 뒤 토큰을 바꿔 보내는 것은 서버가 실행하기 전이라 괜찮다).
- * 202 라도 ACCEPTED 가 아니면 접수됐다고 하지 않는다.
+ * 202 가 아니거나, 202 라도 ACCEPTED 가 아니면 접수됐다고 하지 않는다.
  */
 export async function retryReturn(transferId: number, reason: string): Promise<void> {
   const result = USE_MOCK
     ? await import('./mock/fixtures/issues.ts').then(({ mockRetryReturn }) => mockCall(() => mockRetryReturn(transferId, reason), 700))
-    : await request<ReturnRetryResponse>(`/admin/transfers/${transferId}/return-retry`, { method: 'POST', body: { reason } });
+    : await request<ReturnRetryResponse>(`/admin/transfers/${transferId}/return-retry`, { method: 'POST', body: { reason }, okStatus: 202 });
   if (result?.status !== 'ACCEPTED') throw apiError('BAD_RESPONSE', '받은 내용을 읽지 못했어요.', 200);
 }

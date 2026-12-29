@@ -10,10 +10,12 @@ export type IssueListView = {
   /** 오래된 것부터 */
   issues: Issue[];
   sourcesDown: ('trade' | 'document')[];
-  /** 전체 건수. 일부라도 못 받았으면 null */
+  /** 전체 건수. 일부라도 못 받았거나 건수가 맞지 않으면 null */
   total: number | null;
   /** 서버가 센 건수보다 적게 받았거나 모르는 종류라 뺀 줄의 수 */
   missing: number;
+  /** 서버가 센 건수가 받은 줄보다 적음. 어느 쪽이 맞는지 모른다 */
+  mismatch: boolean;
   /** 아직 모으지 않아 0건인지 모르는 종류 */
   uncollected: IssueKind[];
 };
@@ -30,8 +32,14 @@ export function readIssueList(raw: unknown): IssueListView | null {
   const issues = readIssues(v.items);
   const sourcesDown = (['trade', 'document'] as const).filter((name) => unavailable.includes(name));
   const missing = Math.max(v.totalCount as number, v.items.length) - issues.length;
-  const total = sourcesDown.length === 0 && missing === 0 ? issues.length : null;
-  return { asOf: v.asOf, issues, sourcesDown, total, missing, uncollected: uncollectedKinds(issues, sourcesDown) };
+  const mismatch = (v.totalCount as number) < v.items.length;
+  const total = sourcesDown.length === 0 && missing === 0 && !mismatch ? issues.length : null;
+  return { asOf: v.asOf, issues, sourcesDown, total, missing, mismatch, uncollected: uncollectedKinds(issues, sourcesDown) };
+}
+
+/** 받은 줄에 없는 종류를 0건이라고 할 수 없는 목록. 못 읽은 줄이 있거나 건수가 맞지 않는다 */
+export function isZeroUnknown(view: Pick<IssueListView, 'missing' | 'mismatch'>): boolean {
+  return view.missing > 0 || view.mismatch;
 }
 
 /** 한 종류의 건수. 그 서비스가 답하지 않았으면 null */

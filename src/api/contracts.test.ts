@@ -141,3 +141,8 @@ test('상세: 다른 계약이거나 필드가 하나라도 빠지면 실패로 
     await assert.rejects(getContract(7), bad, JSON.stringify(body));
   }
 });
+
+test('목록: 전체 건수가 받은 줄보다 적으면 0건이라고 하지 않고 실패로 던진다', async () => {
+  answer(() => json(200, { items: [item], totalCount: 0, nextCursor: null }));
+  await assert.rejects(first(), { code: 'BAD_RESPONSE' });
+});
