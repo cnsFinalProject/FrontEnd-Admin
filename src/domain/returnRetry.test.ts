@@ -48,3 +48,12 @@ test('접수 안내는 목록에서 빠진 것을 돈이 돌아간 것으로 말
   assert.ok(text.includes('빠져도 아직 처리 중일 수 있어요') && text.includes('거래에서'));
   assert.ok(!JSON.stringify(OUTCOMES).includes('성공하면 목록에서'));
 });
+
+test('이미 처리됨은 끝났다고 하지 않고, 모름은 답이 늦었다고 단정하지 않는다. 둘 다 거래에서 확인하게 한다', () => {
+  const done = OUTCOMES['already-done'].lines.join(' ');
+  assert.ok(done.includes('아직 처리 중일 수 있어요') && done.includes('거래에서'));
+  // 202 가 아닌 성공 응답도 모름이다
+  assert.equal(retryOutcome(error(201, 'BAD_RESPONSE')), 'unknown');
+  const unsure = OUTCOMES.unknown.lines.join(' ');
+  assert.ok(!unsure.includes('제때') && unsure.includes('거래에서'));
+});

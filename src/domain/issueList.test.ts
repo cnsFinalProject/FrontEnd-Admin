@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mockIssueList } from '../api/mock/fixtures/issues.ts';
 import { uncollectedKinds } from './issue.ts';
-import { countOfGroup, countOfKind, readIssueList } from './issueList.ts';
+import { countOfGroup, countOfKind, isZeroUnknown, readIssueList } from './issueList.ts';
 
 const NOW = Date.parse('2026-12-19T05:32:00Z');
 const raw = (scenario = '') => mockIssueList(scenario, NOW);
@@ -70,4 +70,10 @@ test('센 건수가 받은 줄보다 적으면 줄은 보이고 전체 건수는
   assert.deepEqual([view.issues.length, view.total, view.missing, view.mismatch], [5, null, 0, true]);
   assert.equal(readIssueList(data)!.mismatch, false);
   assert.equal(readIssueList({ ...data, totalCount: 7 })!.mismatch, false);
+});
+
+test('못 읽은 줄이 있거나 건수가 맞지 않으면 받은 줄에 없는 종류를 0건이라고 하지 않는다', () => {
+  const data = raw('held');
+  const unsure = (totalCount: number) => isZeroUnknown(readIssueList({ ...data, totalCount })!);
+  assert.deepEqual([unsure(2), unsure(1), unsure(3)], [false, true, true]);
 });

@@ -37,6 +37,11 @@ export function readIssueList(raw: unknown): IssueListView | null {
   return { asOf: v.asOf, issues, sourcesDown, total, missing, mismatch, uncollected: uncollectedKinds(issues, sourcesDown) };
 }
 
+/** 받은 줄에 없는 종류를 0건이라고 할 수 없는 목록. 못 읽은 줄이 있거나 건수가 맞지 않는다 */
+export function isZeroUnknown(view: Pick<IssueListView, 'missing' | 'mismatch'>): boolean {
+  return view.missing > 0 || view.mismatch;
+}
+
 /** 한 종류의 건수. 그 서비스가 답하지 않았으면 null */
 export function countOfKind(view: IssueListView, kind: IssueKind): number | null {
   if (view.sourcesDown.includes(ISSUE_KINDS[kind].source)) return null;

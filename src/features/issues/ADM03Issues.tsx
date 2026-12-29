@@ -4,7 +4,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
 import otter from '../../assets/otter/pose_mag.png';
 import { ISSUE_KINDS, kindNames, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
-import { countOfKind, type IssueListView } from '../../domain/issueList.ts';
+import { countOfKind, isZeroUnknown, type IssueListView } from '../../domain/issueList.ts';
 import { pageErrorView } from '../../domain/pageError.ts';
 import { clock } from '../../lib/koreanTime.ts';
 import { LIVE_QUERY } from '../../lib/liveQuery.ts';
@@ -58,11 +58,11 @@ export function ADM03Issues() {
           key={`${issue.targetId}-${issue === held ? 'held' : 'ask'}`}
           issue={issue}
           state={request?.state ?? (issue === held ? 'still-held' : null)}
-          onClose={(answered) => {
+          onClose={(sent) => {
             if (issue === held && data) setClosedRead(data.read);
             else setAsking(null);
-            // 보내는 동안 줄의 버튼이 글로 바뀌었다 다시 생겨, 답을 본 뒤에는 초점이 돌아갈 곳이 없다
-            if (answered) setReloads((n) => n + 1);
+            // 보내는 동안 줄의 버튼이 글로 바뀌었다 다시 생겨, 한 번 보낸 뒤에는 「다시 하기」 뒤 취소해도 초점이 돌아갈 곳이 없다
+            if (sent) setReloads((n) => n + 1);
           }}
           onReload={reloadAfterReturn}
         />
@@ -107,6 +107,7 @@ function IssuesScreen({ query: { data, error, isFetching }, requests, reloads, o
         <section className="issues-none">
           <h2>{none.title}</h2>
           <p>{none.text}</p>
+          <p>목록에서 빠져도 처리 중일 수 있어요. 재반환한 건은 거래에서 확인해 주세요.</p>
           <small>{clock(data.asOf)}에 불러옴</small>
           <img src={otter} alt="" width={360} height={360} />
         </section>
@@ -140,7 +141,7 @@ function IssuesScreen({ query: { data, error, isFetching }, requests, reloads, o
               return (
                 <Chip key={key} on={kind === key} onClick={() => setKind(key)} tone={ISSUE_KINDS[key].tone}>
                   {ISSUE_KINDS[key].label}
-                  {count === undefined ? '' : data?.uncollected.includes(key) ? ` ${NOT_COLLECTED_TEXT}` : count === null ? ' 못 불러옴' : ` ${count}`}
+                  {count === undefined ? '' : data?.uncollected.includes(key) ? ` ${NOT_COLLECTED_TEXT}` : count === null ? ' 못 불러옴' : data && count === 0 && isZeroUnknown(data) ? '' : ` ${count}`}
                 </Chip>
               );
             })}

@@ -9,7 +9,7 @@
 
 import { isApiError } from '../api/client.ts';
 import { retryReturn } from '../api/issues.ts';
-import type { IssueListView } from '../domain/issueList.ts';
+import { isZeroUnknown, type IssueListView } from '../domain/issueList.ts';
 import { retryOutcome, type RetryOutcome } from '../domain/returnRetry.ts';
 import type { Issue } from '../types/operations.ts';
 import { currentLogin, subscribeSession } from './session.ts';
@@ -103,7 +103,7 @@ export function confirmReturns(view: IssueListView, read: number): Issue | null 
     if (seenAt === null || seenAt > read) continue;
     const found = view.issues.find((issue) => issue.type !== 'DOCUMENT' && issue.targetId === id);
     // 못 읽은 줄이 있거나 건수가 맞지 않으면 빠진 것인지 알 수 없다
-    if (!found && (view.missing > 0 || view.mismatch)) continue;
+    if (!found && isZeroUnknown(view)) continue;
     put(id, null);
     if (found?.issueKind === 'RETURN_HELD') held ??= found;
   }
