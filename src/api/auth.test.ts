@@ -102,3 +102,39 @@ test('로그아웃하는 사이 재발급이 끝나도 옛 로그인이 되살�
   assert.equal(getSession(), null);
   assert.equal(storage.map.size, 0);
 });
+
+test('접근 토큰만 만료된 뒤(TOKEN_EXPIRED) 로그아웃하면 재발급하고 새 토큰으로 한 번 더 보내 서버의 로그인도 끝낸다', async () => {
+  const f = fakeFetch((call) => {
+    if (call.url.endsWith('/token/refresh')) return json(200, { tokens: tokens(2) });
+    if (call.headers.Authorization === 'Bearer access-1') return json(401, { code: 'TOKEN_EXPIRED', message: '' });
+    return new Response(null, { status: 204 });
+  });
+  restore = f.restore;
+  startSession(tokens(1), { name: '김운영', role: 'ADMIN' });
+  await logout();
+  assert.deepEqual(f.calls.map((c) => c.url.split('/admin/auth/')[1]), ['logout', 'token/refresh', 'logout']);
+  assert.equal(f.calls[2].headers.Authorization, 'Bearer access-2');
+  assert.equal(getSession(), null);
+  assert.equal(takeEndReason(), 'logout');
+});
+
+test('만료된 뒤 로그아웃에서 재발급이 막혀도(429) 이 브라우저의 토큰은 지운다', async () => {
+  const f = fakeFetch((call) => (call.url.endsWith('/token/refresh') ? json(429, { code: 'RATE_LIMITED', message: '' }) : json(401, { code: 'TOKEN_EXPIRED', message: '' })));
+  restore = f.restore;
+  startSession(tokens(1), { name: '김운영', role: 'ADMIN' });
+  await logout();
+  assert.equal(f.calls.length, 2);
+  assert.equal(getSession(), null);
+  assert.equal(takeEndReason(), 'logout');
+});
+
+test('로그인 200 이어도 토큰이 빠졌거나 모르는 역할이면 저장하지 않고 BAD_RESPONSE 로 끝낸다', async () => {
+  const good = { tokens: tokens(1), operator: { name: '김운영', role: 'ADMIN' } };
+  for (const body of [undefined, {}, { ...good, tokens: { accessToken: 'a' } }, { ...good, operator: { name: '김운영', role: 'OWNER' } }, { tokens: good.tokens }]) {
+    const f = fakeFetch(() => json(200, body));
+    await assert.rejects(login('admin01', 'pw'), { code: 'BAD_RESPONSE' });
+    f.restore();
+    assert.equal(getSession(), null);
+    assert.equal(storage.map.size, 0);
+  }
+});

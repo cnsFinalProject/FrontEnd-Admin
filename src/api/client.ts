@@ -138,7 +138,7 @@ function sessionEnded(): ApiError {
   return apiError('SESSION_ENDED', '로그인 시간이 끝났어요. 다시 로그인해 주세요.', 401);
 }
 
-function isTokenPair(value: unknown): value is TokenPair {
+export function isTokenPair(value: unknown): value is TokenPair {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
   return ['accessToken', 'accessTokenExpiresAt', 'refreshToken', 'refreshTokenExpiresAt'].every(

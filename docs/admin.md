@@ -17,7 +17,7 @@
 
 | 메뉴 | 주소 | 피그마 | 화면 ID | 기능 | 요청(앞에 `/api/v1`) | WBS |
 | --- | --- | --- | --- | --- | --- | --- |
-| (로그인) | `/login` | 01, 01b, 01c | ADM01 | F-ADM-01 | `POST /admin/auth/login`(API-ADM-01) | 4.7.1 모양, 4.7.2 연결 |
+| (로그인) | `/login` | 01, 01b, 01c | ADM01 | F-ADM-01 | `POST /admin/auth/login`(API-ADM-01) | 4.7.1 모양, 4.7.2 실제 연결 |
 | 운영 현황 | `/overview` | 02, 02b, 02c | ADM02 | F-ADM-02, F-TR-23 | `GET /admin/dashboard`(API-ADM-02), 맨 위 한 줄 `GET /admin/services/health`(API-ADM-08) | 4.7.3 |
 | 이상 건 | `/issues` | 03~03j | ADM03 | F-ADM-06, F-CTR-21, F-TR-23 | `GET /admin/issues`(API-ADM-06), 재반환 `POST /admin/transfers/{transferId}/return-retry`(API-ADM-13) | 4.7.7 |
 | 계약 | `/contracts` | 05, 05b, 05c | ADM05 | F-ADM-04, F-ADM-07 | `GET /admin/contracts`(API-ADM-04), 상세 `GET /admin/contracts/{contractId}`(API-ADM-12) | 4.7.5 |
@@ -55,14 +55,16 @@
 
 | 요청 | API | 접근 | 성공 | 주요 오류 |
 | --- | --- | --- | --- | --- |
-| 로그인 `POST /admin/auth/login` | API-ADM-01 | 공개 | 200 `{tokens: TokenPair, operator: {name, role}}` | 401 `ADMIN_LOGIN_FAILED`, 429 `RATE_LIMITED` |
-| 토큰 재발급 `POST /admin/auth/token/refresh` | API-ADM-09 | 공개(refresh) | 200 `{tokens: TokenPair}` | 401 `REFRESH_TOKEN_INVALID`, 429 `RATE_LIMITED` |
-| 로그아웃 `POST /admin/auth/logout` | API-ADM-10 | 관리자 | 204 | 401 `UNAUTHENTICATED` |
+| 로그인 `POST /admin/auth/login` | API-ADM-01 | 공개 | 200 `{tokens: TokenPair, operator: {name, role}}` | 400 `VALIDATION_FAILED`, 401 `ADMIN_LOGIN_FAILED`, 429 `RATE_LIMITED`, 503 `UPSTREAM_UNAVAILABLE` |
+| 토큰 재발급 `POST /admin/auth/token/refresh` | API-ADM-09 | 공개(refresh) | 200 `{tokens: TokenPair}` | 401 `REFRESH_TOKEN_INVALID`, 429 `RATE_LIMITED`, 503 `UPSTREAM_UNAVAILABLE` |
+| 로그아웃 `POST /admin/auth/logout` | API-ADM-10 | 관리자 | 204 | 401 `UNAUTHENTICATED`(끝난 로그인), 401 `TOKEN_EXPIRED`(access 만료, gateway), 503 `UPSTREAM_UNAVAILABLE` |
 
 - 관리자 토큰은 admin-service가 회원 토큰과 다른 키로 서명한다(iss `baroborrow-admin`, typ `ADMIN`). access 15분, refresh는 로그인한 때부터 8시간이고 갱신해도 늘지 않는다.
 - 로그인과 재발급은 합쳐 IP당 1분에 10번까지(가안, gateway). 일반 회원 토큰으로 관리자 API를 부르면 403 `FORBIDDEN`이다.
 - 관리자 웹은 토큰을 sessionStorage에 두고, 401이면 한 번만 재발급해 다시 보낸다. 자세한 규칙은 [README 「관리자 토큰 처리」](../README.md#관리자-토큰-처리)에 있다.
-- 로그아웃하면 admin-service가 그 로그인을 지워, 같은 access로 다시 부르면 401이다.
+- 로그아웃하면 admin-service가 그 로그인을 지워, 같은 access로 다시 부르면 401이다. access가 만료된 뒤 로그아웃하면 재발급하고 한 번 더 보내 서버의 로그인도 지운다.
+- 로그인 화면은 틀린 값과 못 쓰는 계정(모두 같은 글), 요청 수 제한, 로그인 서비스 무응답(503), 연결 끊김을 나눠 안내한다. 쓰는 중에 계정이 중지되면 다음 요청에서 01c로 가고, 다시 로그인하면 틀린 값과 같은 글이 나온다. 서버가 중지됐다고 알리지 않기 때문이다.
+- 실제 admin-service develop(`698a5f0`)과 gateway develop(`c1502ef`)으로 2026-12-29에 확인했다.
 
 ## 공통 규칙(API 명세 「개요·공통 규칙」에서)
 
@@ -79,6 +81,8 @@
 | 성공했으나 0건 | 수는 0, 빈 목록에는 안내(03j, 04d). 「불러오지 못함」과 구분한다 |
 | 로그인 안 함, 로그인 끝남 401 | 재발급을 한 번 해 보고, 안 되면 로그인 화면 01c. 조회 캐시를 비운다 |
 | 권한 없음 403 | 그 화면에서 접근 거부. 재발급하지 않는다 |
+| 재발급이 요청 수 제한 429에 걸림 | 로그인은 그대로 두고 「1분 뒤 다시 불러와 주세요」 |
+| 아직 없는 API 404 `NOT_FOUND` | 「불러오지 못했어요」. 없는 회원, 계약, 거래(`MEMBER_NOT_FOUND` 등)와 구분한다 |
 | 일부 서비스만 답하지 않음 | 그 칸만 「불러오지 못함」(02b `unavailable[]`). 이미 받은 다른 칸은 쓴다. 0건으로 바꾸지 않는다 |
 | 화면 전체를 불러오지 못함 | 07 불러오지 못함 판(이유와 다시 불러오기, 「결과가 0건인 것과는 달라요」) |
 | 조회 기록을 저장하지 못함 503 `AUDIT_LOG_FAILED` | 07b. 조회 결과를 보이지 않는다 |

@@ -1,10 +1,10 @@
 // 관리자 로그인, 로그아웃 · 주인: 진성민
 // API-ADM-01 관리자 로그인, API-ADM-10 관리자 로그아웃. 토큰 재발급(API-ADM-09)은 client.ts 가 401 에서 스스로 부른다.
-// 4.7.1 은 목업으로 화면 흐름까지, 실제 API 연결 확인은 4.7.2(관리자 로그인 API 3.8.1 뒤)에서 한다.
+// 실제 admin-service(3.8.1)와 gateway 로 확인함(4.7.2).
 
 import type { AdminLoginResponse } from '../types/index.ts';
-import { currentLogin, endSession, startSession } from '../lib/session.ts';
-import { request } from './client.ts';
+import { currentLogin, endSession, isOperator, startSession } from '../lib/session.ts';
+import { apiError, isApiError, isTokenPair, refreshTokens, request } from './client.ts';
 import { USE_MOCK } from './config.ts';
 import { mockCall } from './mock/index.ts';
 
@@ -18,8 +18,25 @@ export async function login(loginId: string, password: string): Promise<AdminLog
         body: { loginId: loginId.trim(), password },
         auth: false,
       });
+  // 200 이어도 토큰이나 역할이 약속한 모양이 아니면 저장하지 않는다. 저장하면 새로 고칠 때 로그인이 사라진다
+  if (!isTokenPair(result?.tokens) || !isOperator(result.operator)) throw apiError('BAD_RESPONSE', '받은 내용을 읽지 못했어요.', 200);
   startSession(result.tokens, result.operator);
   return result;
+}
+
+/**
+ * 이미 끝난 로그인(401 UNAUTHENTICATED)이면 재발급하지 않는다. 로그아웃 한 번 때문에 01c 로 가지 않게.
+ * 접근 토큰만 만료됐으면(TOKEN_EXPIRED, 15분 넘게 쉬다 누른 때) 재발급하고 한 번 더 보낸다.
+ * 그대로 두면 서버에 로그인과 refresh 가 8시간까지 살아 있다(F-ADM-01 「로그아웃 시 세션, 갱신 토큰을 폐기」)
+ */
+async function sendLogout(login: number): Promise<void> {
+  const send = () => request<void>('/admin/auth/logout', { method: 'POST', refreshOn401: false });
+  try {
+    await send();
+  } catch (error) {
+    if (!isApiError(error) || error.code !== 'TOKEN_EXPIRED' || currentLogin() !== login) throw error;
+    if ((await refreshTokens()) && currentLogin() === login) await send();
+  }
 }
 
 /**
@@ -31,8 +48,7 @@ export async function logout(): Promise<void> {
   if (login === null) return;
   try {
     if (USE_MOCK) await mockCall(() => undefined, 0);
-    // 401 이어도 재발급하지 않는다. 로그아웃 한 번 때문에 refresh 를 바꾸거나 01c 로 가지 않게
-    else await request<void>('/admin/auth/logout', { method: 'POST', refreshOn401: false });
+    else await sendLogout(login);
   } catch {
     // 서버 쪽 정리는 refresh 기한(8시간)으로 끝난다. 화면은 로그아웃으로 처리한다
   } finally {

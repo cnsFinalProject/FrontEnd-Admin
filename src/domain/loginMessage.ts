@@ -1,6 +1,7 @@
 // 로그인 실패 안내 · 주인: 진성민
 // 피그마 01b 「아이디나 비밀번호가 맞지 않아요」, 01c 「로그인 시간이 끝났어요 / 다시 로그인해 주세요」.
-// 오류 코드는 API 명세 초안 v0.6.54 「오류 코드」 탭(ADMIN_LOGIN_FAILED 401, RATE_LIMITED 429).
+// 오류 코드는 API 명세 초안 v0.6.84 「오류 코드」 탭(ADMIN_LOGIN_FAILED 401, RATE_LIMITED 429, UPSTREAM_UNAVAILABLE 503).
+// 01b 를 뺀 실패 문구는 피그마에 없는 가안이다.
 
 import type { ApiError } from '../types/index.ts';
 
@@ -35,6 +36,12 @@ export function loginErrorNotice(error: ApiError): LoginNotice {
     case 'NETWORK_ERROR':
     case 'TIMEOUT':
       return { tone: 'red', title: '서버에 연결하지 못했어요', detail: '잠시 뒤 다시 해 주세요' };
+    case 'UPSTREAM_UNAVAILABLE':
+      // 로그인 상태를 두는 곳이나 admin-service 가 답하지 않음. 비밀번호가 틀린 것으로 읽히지 않게 나눈다
+      return { tone: 'red', title: '로그인 서비스가 답하지 않아요', detail: '잠시 뒤 다시 해 주세요' };
+    case 'VALIDATION_FAILED':
+      // 빈칸만 넣은 비밀번호처럼 서버가 형식에서 거절함. 다시 해도 같으므로 「잠시 뒤」라고 하지 않는다
+      return { tone: 'red', title: '아이디와 비밀번호를 확인해 주세요', field: 'password' };
     default:
       return { tone: 'red', title: '로그인하지 못했어요', detail: '잠시 뒤 다시 해 주세요' };
   }

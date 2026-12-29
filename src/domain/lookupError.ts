@@ -30,13 +30,18 @@ export function lookupErrorView(error: ApiError, target: LookupTarget): LookupEr
   if (error.status === 403) {
     return { title: '볼 수 있는 권한이 없어요', lines: [`이 계정으로는 ${target.object} 볼 수 없어요.`], note: null, action: null };
   }
-  if (error.status === 404) {
+  // NOT_FOUND 는 대상이 아니라 주소가 없다는 답이다(아직 없는 API). 없는 회원이나 계약으로 읽히지 않게 불러오지 못함으로 보낸다
+  if (error.status === 404 && error.code !== 'NOT_FOUND') {
     return { title: `${target.object} 찾지 못했어요`, lines: ['번호를 다시 확인해 주세요.'], note: null, action: 'search' };
   }
   const title = `${target.object} 불러오지 못했어요`;
   if (error.status === 400) return { title, lines: ['입력한 값을 확인하고 다시 찾아 주세요.'], note: null, action: 'search' };
   if (error.code === 'UPSTREAM_UNAVAILABLE') {
     return { title, lines: [`${target.service}가 답하지 않아요.`, LATER], note: NOT_ZERO, action: 'retry' };
+  }
+  if (error.status === 429) {
+    // 로그인과 토큰 재발급을 합쳐 IP 하나에 1분 10번(gateway). 재발급이 막히면 조회 화면에도 온다
+    return { title, lines: ['요청이 많아 잠시 막혔어요.', '1분 뒤 다시 불러와 주세요.'], note: NOT_ZERO, action: 'retry' };
   }
   if (error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT') {
     return { title, lines: ['서버에 연결하지 못했어요.', LATER], note: NOT_ZERO, action: 'retry' };
