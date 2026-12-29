@@ -3,8 +3,8 @@
 // 실제 admin-service(3.8.1)와 gateway 로 확인함(4.7.2).
 
 import type { AdminLoginResponse } from '../types/index.ts';
-import { currentLogin, endSession, isOperator, startSession } from '../lib/session.ts';
-import { apiError, isApiError, isTokenPair, refreshTokens, request } from './client.ts';
+import { currentLogin, endSession, getSession, isOperator, startSession } from '../lib/session.ts';
+import { apiError, closeServerLogin, isTokenPair, request } from './client.ts';
 import { USE_MOCK } from './config.ts';
 import { mockCall } from './mock/index.ts';
 
@@ -25,34 +25,20 @@ export async function login(loginId: string, password: string): Promise<AdminLog
 }
 
 /**
- * 이미 끝난 로그인(401 UNAUTHENTICATED)이면 재발급하지 않는다. 로그아웃 한 번 때문에 01c 로 가지 않게.
- * 접근 토큰만 만료됐으면(TOKEN_EXPIRED, 15분 넘게 쉬다 누른 때) 재발급하고 한 번 더 보낸다.
- * 그대로 두면 서버에 로그인과 refresh 가 8시간까지 살아 있다(F-ADM-01 「로그아웃 시 세션, 갱신 토큰을 폐기」)
- */
-async function sendLogout(login: number): Promise<void> {
-  const send = () => request<void>('/admin/auth/logout', { method: 'POST', refreshOn401: false });
-  try {
-    await send();
-  } catch (error) {
-    if (!isApiError(error) || error.code !== 'TOKEN_EXPIRED' || currentLogin() !== login) throw error;
-    if ((await refreshTokens()) && currentLogin() === login) await send();
-  }
-}
-
-/**
- * API-ADM-10. 서버가 실패해도(네트워크 끊김, 이미 끝난 로그인) 이 브라우저의 토큰은 지운다.
+ * API-ADM-10. 누르는 즉시 이 브라우저의 토큰을 지운다. 서버의 답을 기다리면 그동안 회원 상세 같은 화면이 그대로 보인다.
  * 저장소를 비우면 main.tsx 의 구독이 조회 캐시도 비운다.
+ * 서버의 로그인은 들고 있던 토큰으로 뒤에서 끝낸다(closeServerLogin). 돌려주는 Promise 는 그 일이 끝난 때이고 실패해도 던지지 않는다.
+ * 화면은 기다리지 않는다. 그 사이 다른 계정으로 로그인해도 새 로그인은 건드리지 않는다
  */
 export async function logout(): Promise<void> {
+  const session = getSession();
   const login = currentLogin();
-  if (login === null) return;
+  if (!session || login === null) return;
+  endSession('logout');
+  if (USE_MOCK) return;
   try {
-    if (USE_MOCK) await mockCall(() => undefined, 0);
-    else await sendLogout(login);
+    await closeServerLogin(session, login);
   } catch {
-    // 서버 쪽 정리는 refresh 기한(8시간)으로 끝난다. 화면은 로그아웃으로 처리한다
-  } finally {
-    // 응답을 기다리는 사이 이 로그인이 끝나고 다른 계정으로 로그인했으면 그 로그인은 지우지 않는다
-    if (currentLogin() === login) endSession('logout');
+    // 서버가 답하지 않으면 서버의 로그인은 refresh 기한(로그인한 때부터 8시간)에 끝난다
   }
 }

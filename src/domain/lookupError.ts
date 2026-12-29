@@ -18,6 +18,9 @@ export type LookupTarget = { object: string; service: string };
 const NOT_ZERO = '결과가 0건인 것과는 달라요';
 const LATER = '잠시 뒤 다시 불러와 주세요.';
 
+/** 명세가 정한, 찾는 대상이 없다는 코드(API-ADM-05, 11, 12) */
+const TARGET_NOT_FOUND = ['MEMBER_NOT_FOUND', 'CONTRACT_NOT_FOUND', 'TRANSFER_NOT_FOUND'];
+
 export function lookupErrorView(error: ApiError, target: LookupTarget): LookupErrorView {
   if (error.code === 'AUDIT_LOG_FAILED') {
     return {
@@ -30,8 +33,8 @@ export function lookupErrorView(error: ApiError, target: LookupTarget): LookupEr
   if (error.status === 403) {
     return { title: '볼 수 있는 권한이 없어요', lines: [`이 계정으로는 ${target.object} 볼 수 없어요.`], note: null, action: null };
   }
-  // NOT_FOUND 는 대상이 아니라 주소가 없다는 답이다(아직 없는 API). 없는 회원이나 계약으로 읽히지 않게 불러오지 못함으로 보낸다
-  if (error.status === 404 && error.code !== 'NOT_FOUND') {
+  // 그 밖의 404(아직 없는 API 의 NOT_FOUND, 앞단이 준 JSON 이 아닌 HTTP_404)는 대상이 없다는 답이 아니다. 불러오지 못함으로 보낸다
+  if (error.status === 404 && TARGET_NOT_FOUND.includes(error.code)) {
     return { title: `${target.object} 찾지 못했어요`, lines: ['번호를 다시 확인해 주세요.'], note: null, action: 'search' };
   }
   const title = `${target.object} 불러오지 못했어요`;

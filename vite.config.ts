@@ -21,7 +21,8 @@ export default defineConfig(({ mode }) => {
           target: env.VITE_DEV_PROXY_TARGET || 'http://localhost:8080',
           changeOrigin: true,
           // 브라우저는 같은 주소로 보내는 POST 에도 Origin 을 붙인다. 그대로 넘기면 gateway 가 다른 주소에서 온 요청으로 보고
-          // 로그인, 재발급, 로그아웃, 재반환을 403 으로 막는다. 이 개발 서버의 화면이 보낸 요청에서만 뺀다
+          // 로그인, 재발급, 로그아웃, 재반환을 403 으로 막는다. 이 개발 서버의 화면이 보낸 요청에서만 뺀다.
+          // `npm run preview` 도 server.proxy 를 그대로 써서 똑같이 걸린다. 배포 파일(dist)에는 들어가지 않는다
           configure: (proxy) => {
             proxy.on('proxyReq', (proxyReq, req) => {
               if (req.headers.origin === `http://${req.headers.host}`) proxyReq.removeHeader('origin');

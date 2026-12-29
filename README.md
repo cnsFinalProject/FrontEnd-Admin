@@ -119,7 +119,7 @@ npm run dev
 | `VITE_API_BASE_URL` | 비움 | gateway 주소. 비우면 같은 주소의 `/api/v1`을 부른다 |
 | `VITE_DEV_PROXY_TARGET` | `http://localhost:8080` | 개발 서버가 `/api`를 넘길 곳(로컬 gateway). 배포 파일에는 쓰이지 않는다 |
 
-로컬에서 실제 gateway를 부를 때는 `VITE_USE_MOCK=0`, `VITE_API_BASE_URL`은 비우고 개발 서버의 넘기기를 쓴다. 그러면 gateway의 `ADMIN_WEB_ORIGIN`(CORS) 설정 없이 부를 수 있다. 브라우저는 같은 주소로 보내는 POST에도 `Origin`을 붙이고, gateway는 허용하지 않은 `Origin`을 403으로 막는다. 그래서 `vite.config.ts`가 이 개발 서버의 화면이 보낸 요청에서만 `Origin`을 빼고 넘긴다. 배포 주소에서 gateway를 직접 부르려면 gateway에 관리자 웹 주소를 `ADMIN_WEB_ORIGIN`으로 넣어야 한다(WBS 2.1.7). gateway CORS는 `Authorization`, `Content-Type` 헤더만 허용하므로 다른 요청 헤더를 붙이지 않는다.
+로컬에서 실제 gateway를 부를 때는 `VITE_USE_MOCK=0`, `VITE_API_BASE_URL`은 비우고 개발 서버의 넘기기를 쓴다. 그러면 gateway의 `ADMIN_WEB_ORIGIN`(CORS) 설정 없이 부를 수 있다. 브라우저는 같은 주소로 보내는 POST에도 `Origin`을 붙이고, gateway는 허용하지 않은 `Origin`을 403으로 막는다. 그래서 `vite.config.ts`가 이 개발 서버의 화면이 보낸 요청에서만 `Origin`을 빼고 넘긴다. `npm run preview`에도 똑같이 걸린다. 배포 주소에서 gateway를 직접 부르려면 gateway에 관리자 웹 주소를 `ADMIN_WEB_ORIGIN`으로 넣어야 한다(WBS 2.1.7). gateway CORS는 `Authorization`, `Content-Type` 헤더만 허용하므로 다른 요청 헤더를 붙이지 않는다.
 
 ### 실제 로그인으로 띄우기
 
@@ -139,7 +139,9 @@ npm run dev
 - 재발급이 401이거나 새 토큰으로 다시 보낸 요청도 401이면 저장소를 비우고 01c로 보낸다. 403은 갱신하지 않고 화면에 넘긴다.
 - 재발급이 429, 5xx, 시간 초과면 로그인을 그대로 두고 오류만 화면에 넘긴다. 서버가 교체를 마쳤는데 응답만 잃었다면 다음 재발급이 재사용으로 판정되어 로그인이 끝나고, 다시 로그인하면 된다.
 - 요청이 늦게 401을 받았을 때 로그아웃했거나 다시 로그인했으면(같은 운영자여도), 그 요청은 다시 보내지 않고 `SESSION_ENDED`로 끝낸다. 재발급이 429, 5xx, 시간 초과로 실패했으면 그 오류를 넘긴다. 늦게 온 옛 로그인의 토큰은 저장하지 않고, 늦게 온 401로 지금 로그인을 끝내지도 않는다. 재반환 같은 요청이 다른 운영자의 이름으로 나가지 않게 하기 위해서다.
-- 로그아웃(API-ADM-10)은 이미 끝난 로그인(401 `UNAUTHENTICATED`)이면 재발급하지 않는다. access만 만료됐으면(401 `TOKEN_EXPIRED`, 15분 넘게 쉬다 누른 때) 재발급하고 한 번 더 보낸다. 그대로 두면 서버에 로그인과 refresh가 8시간까지 남기 때문이다. 서버 응답과 관계없이 이 브라우저의 토큰을 지운다. 서버가 답하지 않으면(503, 끊김) 서버의 로그인은 8시간이 될 때까지 남는다. 로그인이 끝나면(로그아웃, 만료) 조회 캐시(TanStack Query)도 비운다.
+- 로그아웃(API-ADM-10)을 누르면 서버의 답을 기다리지 않고 바로 이 브라우저의 토큰과 조회 캐시(TanStack Query)를 지우고 로그인 화면(01)으로 간다. 기다리면 그동안 회원 상세 같은 화면이 그대로 보이기 때문이다. 만료로 끝날 때도 캐시를 비운다.
+- 서버의 로그인은 들고 있던 토큰으로 뒤에서 끝낸다. access만 만료됐으면(401 `TOKEN_EXPIRED`, 15분 넘게 쉬다 누른 때) 재발급하고 한 번 더 보낸다. 그대로 두면 서버에 로그인과 refresh가 8시간까지 남기 때문이다. 재발급은 한 번만 하고, 이미 재발급 중이면 그 답을 쓴다. 재발급이 401이어도 01c로 가지 않는다. 뒤에서 받은 토큰은 저장하지 않고, 그 사이 다른 계정으로 로그인해도 새 로그인은 건드리지 않는다.
+- 로그아웃 요청은 `keepalive`라 누르자마자 탭을 닫아도 나간다. 서버가 답하지 않거나(503, 끊김), access가 만료된 뒤 로그아웃을 누르고 재발급이 끝나기 전에 탭을 닫으면 서버의 로그인은 8시간이 될 때까지 남는다.
 
 코드는 `src/api/client.ts`, `src/lib/session.ts`, 테스트는 `src/api/client.test.ts`, `src/api/auth.test.ts`, `src/lib/session.test.ts`에 있다.
 
