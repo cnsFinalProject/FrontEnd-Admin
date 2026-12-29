@@ -54,7 +54,7 @@ npm run dev
 | --- | --- |
 | 없음 | 접수(03d). 목록을 새로 보면 빠져 있다. 실제로는 빠져도 아직 처리 중일 수 있어 거래에서 확인한다 |
 | `retry-held` | 접수했지만 그대로 반환 보류(03e) |
-| `retry-audit`, `retry-done`, `retry-refused` | 기록 저장 실패(03f), 이미 처리됨(03g), 보내지 못함(03h) |
+| `retry-audit`, `retry-done`, `retry-refused` | 기록 저장 실패(03f), 지금은 재반환할 수 없음(03g), 보내지 못함(03h) |
 | `retry-unknown`, `retry-timeout` | 접수됐는지 모름(03i) |
 | `retry-forbid` | 권한 없음 |
 
