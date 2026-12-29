@@ -35,7 +35,7 @@ export function isMockReturned(transferId: number): boolean {
   return returned.has(transferId);
 }
 
-/** ?mock=held 는 trade 가 반환 보류만 주는 동안의 모습. 반환 보류는 멈춘 시각도 없다 */
+/** ?mock=held 는 확인 중과 은행 점검 대기 없이 반환 보류와 문서 PDF 실패만 온 모습. 반환 보류는 멈춘 시각도 없다 */
 export function mockIssues(now: number = Date.now(), scenario: string = ''): Issue[] {
   if (scenario === 'empty') return [];
   if (scenario === 'held') {

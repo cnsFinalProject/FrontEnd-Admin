@@ -3,7 +3,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useState, useSyncExternalStore } from 'react';
 import otter from '../../assets/otter/pose_mag.png';
-import { ISSUE_KINDS, kindNames, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
+import { ISSUE_KINDS, kindNames, noneText, NOT_COLLECTED_TEXT } from '../../domain/issue.ts';
 import { countOfKind, isZeroUnknown, type IssueListView } from '../../domain/issueList.ts';
 import { pageErrorView } from '../../domain/pageError.ts';
 import { clock } from '../../lib/koreanTime.ts';
@@ -99,7 +99,7 @@ function IssuesScreen({ query: { data, error, isFetching }, requests, reloads, o
         ? { sub: '모두 불러왔고, 확인할 건이 없어요', title: '지금 볼 이상 건이 없어요', text: '송금과 문서를 모두 확인했어요.' }
         : {
             sub: '모으고 있는 종류에는 확인할 건이 없어요',
-            title: `${kindNames((key) => !waiting.includes(key))} 건이 없어요`,
+            title: noneText((key) => !waiting.includes(key)),
             text: `${kindNames((key) => waiting.includes(key))} 건은 ${NOT_COLLECTED_TEXT}. 없다는 뜻이 아니에요.`,
           };
     return (
@@ -179,7 +179,7 @@ function emptyText(view: IssueListView, kind: IssueKind | null): string {
   if (kind !== null && view.uncollected.includes(kind)) return `${ISSUE_KINDS[kind].label} 건은 ${NOT_COLLECTED_TEXT}`;
   if (kind === null || countOfKind(view, kind) === null || view.missing > 0) return '불러오지 못한 건이 있어 0건인지 알 수 없어요';
   if (view.mismatch) return '받은 건수가 맞지 않아 0건인지 알 수 없어요';
-  return `${ISSUE_KINDS[kind].label} 건이 없어요`;
+  return noneText((key) => key === kind);
 }
 
 function PartialNotice({ view, busy, onReload }: { view: IssueListView; busy: boolean; onReload: () => void }) {

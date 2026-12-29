@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { mockIssues } from '../api/mock/fixtures/issues.ts';
-import { ISSUE_KINDS, hasIssueFields, isGroupUncollected, isKnownIssue, issueNumber, issueSubject, kindNames, readIssues, uncollectedKinds } from './issue.ts';
+import { ISSUE_KINDS, hasIssueFields, isGroupUncollected, isKnownIssue, issueNumber, issueSubject, kindNames, noneText, readIssues, uncollectedKinds } from './issue.ts';
 
 const [documentIssue, heldIssue] = mockIssues();
 
@@ -52,6 +52,16 @@ test('아직 모으지 않는 종류: 받은 건이 있으면 보이고, 서비�
   assert.deepEqual(uncollectedKinds([], [], []), []);
   assert.deepEqual([isGroupUncollected(waiting, 'delayed'), isGroupUncollected(waiting, 'failed')], [true, false]);
   assert.equal(kindNames((kind) => !waiting.some((item) => item === kind)), '반환 보류, 문서 PDF 실패');
+});
+
+test('확인 중은 trade 가 모으므로 받은 건이 없으면 0건이다', () => {
+  assert.ok(!uncollectedKinds([], []).includes('DELAYED'));
+});
+
+test('0건일 때의 글은 확인 중의 기준(30분)을 함께 적는다', () => {
+  assert.equal(noneText((kind) => kind === 'DELAYED'), '30분 넘게 확인 중인 건이 없어요');
+  assert.equal(noneText((kind) => kind === 'RETURN_HELD'), '반환 보류 건이 없어요');
+  assert.equal(noneText((kind) => kind !== 'BANK_MAINTENANCE_WAIT'), '30분 넘게 확인 중, 반환 보류, 문서 PDF 실패 건이 없어요');
 });
 
 test('멈춘 시각과 지난 시간이 없어도 그 줄은 보이고 맨 위에 둔다', () => {

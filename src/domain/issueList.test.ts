@@ -52,11 +52,12 @@ test('기준 시각이 UTC 시각이 아니면 null, 한 줄의 시각이 틀리
   }
 });
 
-test('서버가 반환 보류와 문서만 주면 나머지 종류는 0건이 아니라 아직 모으지 않는 것이다', () => {
+test('서버가 반환 보류와 문서만 주면 확인 중은 0건이고, 아직 모으지 않는 종류는 따로 알린다', () => {
   for (const scenario of ['held', 'empty']) {
     const view = readIssueList(raw(scenario))!;
     assert.deepEqual(view.uncollected, uncollectedKinds([], []), scenario);
     assert.equal(view.total, scenario === 'held' ? 2 : 0);
+    assert.deepEqual([countOfKind(view, 'DELAYED'), view.uncollected.includes('DELAYED')], [0, false], scenario);
   }
   // 서버가 그 종류를 주면 숨기지 않는다
   const full = readIssueList(raw())!;
