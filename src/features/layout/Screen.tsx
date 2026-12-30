@@ -1,7 +1,7 @@
 // 화면 위쪽과 본문 · 주인: 진성민
 // 피그마 「1219 ADMIN」 02~08 공통: 제목과 설명 한 줄, 상세면 위에 길(회원 / 회원 상세)과 상태 알약, 오른쪽에 이름과 역할, 로그아웃.
 // 이름과 역할은 로그인 응답(API-ADM-01 operator)에서 온다(확정 21).
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { logout } from '../../api/auth.ts';
 import { LOGIN_PATH } from '../../domain/menu.ts';
@@ -61,11 +61,10 @@ export function Screen({ title, sub, crumb, badge, recording = false, focusTitle
 function OperatorBox() {
   const session = useSession();
   const navigate = useNavigate();
-  const [leaving, setLeaving] = useState(false);
 
-  async function onLogout() {
-    setLeaving(true);
-    await logout();
+  function onLogout() {
+    // 서버의 답은 기다리지 않는다. 토큰과 화면은 바로 비워진다
+    void logout();
     navigate(LOGIN_PATH, { replace: true });
   }
 
@@ -75,7 +74,7 @@ function OperatorBox() {
       <span className="admin-user__name">{session.operator.name}</span>
       <span className="admin-user__role">{session.operator.role}</span>
       <span className="admin-user__divider" aria-hidden="true" />
-      <button type="button" className="admin-user__logout" onClick={onLogout} disabled={leaving}>
+      <button type="button" className="admin-user__logout" onClick={onLogout}>
         로그아웃
       </button>
     </div>

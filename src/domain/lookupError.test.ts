@@ -23,3 +23,15 @@ test('연결 실패와 모르는 오류는 다시 불러올 수 있다', () => {
   assert.equal(view('TIMEOUT', 0).lines[0], '서버에 연결하지 못했어요.');
   assert.equal(view('HTTP_500', 500).action, 'retry');
 });
+
+test('아직 없는 API(404 NOT_FOUND)를 없는 회원으로 말하지 않고, 재발급이 막힌 429 는 1분 뒤로 안내한다', () => {
+  const missing = view('NOT_FOUND', 404);
+  assert.equal(missing.title, '회원을 불러오지 못했어요');
+  assert.equal(missing.action, 'retry');
+  // 앞단이 JSON 이 아닌 404 를 준 것(HTTP_404)이나 모르는 코드도 없는 회원이 아니다
+  assert.equal(view('HTTP_404', 404).title, '회원을 불러오지 못했어요');
+  for (const code of ['MEMBER_NOT_FOUND', 'CONTRACT_NOT_FOUND', 'TRANSFER_NOT_FOUND']) assert.equal(view(code, 404).title, '회원을 찾지 못했어요');
+  const limited = view('RATE_LIMITED', 429);
+  assert.match(limited.lines.join(' '), /1분 뒤/);
+  assert.equal(limited.action, 'retry');
+});

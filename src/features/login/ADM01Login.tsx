@@ -1,6 +1,6 @@
 // 01 운영자 로그인 · 주인: 진성민
 // 피그마 「1219 ADMIN」 01(2277:567), 01b 로그인 실패(2277:657), 01c 로그인 시간이 끝남(2277:749). 12.22 다3·바2 반영본.
-// API-ADM-01 · F-ADM-01. 4.7.1 은 목업으로 화면 흐름까지, 실제 API 확인은 4.7.2(3.8.1 뒤).
+// API-ADM-01 · F-ADM-01. 실제 API 에 연결함(4.7.2).
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { login } from '../../api/auth.ts';

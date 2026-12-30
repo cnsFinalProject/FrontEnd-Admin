@@ -30,19 +30,22 @@ function storage(): KeyValueStorage | null {
   return typeof sessionStorage === 'undefined' ? null : sessionStorage;
 }
 
+/** 이름이 있고 아는 역할인지. 로그인 응답과 저장된 값을 같은 기준으로 본다 */
+export function isOperator(value: unknown): value is Operator {
+  if (typeof value !== 'object' || value === null) return false;
+  const v = value as Record<string, unknown>;
+  return typeof v.name === 'string' && OPERATOR_ROLES.includes(v.role as OperatorRole);
+}
+
 function isSession(value: unknown): value is AdminSession {
   if (typeof value !== 'object' || value === null) return false;
   const v = value as Record<string, unknown>;
-  const operator = v.operator as Record<string, unknown> | undefined;
   return (
     typeof v.accessToken === 'string' &&
     typeof v.refreshToken === 'string' &&
     typeof v.accessTokenExpiresAt === 'string' &&
     typeof v.refreshTokenExpiresAt === 'string' &&
-    typeof operator === 'object' &&
-    operator !== null &&
-    typeof operator.name === 'string' &&
-    OPERATOR_ROLES.includes(operator.role as OperatorRole)
+    isOperator(v.operator)
   );
 }
 

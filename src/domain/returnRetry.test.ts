@@ -49,7 +49,8 @@ test('접수 안내는 목록에서 빠진 것을 돈이 돌아간 것으로 말
   assert.ok(!JSON.stringify(OUTCOMES).includes('성공하면 목록에서'));
 });
 
-test('이미 처리됨은 끝났다고 하지 않고, 모름은 답이 늦었다고 단정하지 않는다. 둘 다 거래에서 확인하게 한다', () => {
+test('반환 보류가 아닌 건(409)은 끝났다고 하지 않고, 모름은 답이 늦었다고 단정하지 않는다. 둘 다 거래에서 확인하게 한다', () => {
+  assert.equal(OUTCOMES['already-done'].title, '지금은 재반환할 수 없는 건이에요');
   const done = OUTCOMES['already-done'].lines.join(' ');
   assert.ok(done.includes('아직 처리 중일 수 있어요') && done.includes('거래에서'));
   // 202 가 아닌 성공 응답도 모름이다

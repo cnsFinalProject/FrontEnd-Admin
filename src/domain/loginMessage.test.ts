@@ -14,6 +14,15 @@ test('요청 제한, 연결 실패, 그 밖의 오류를 나눈다', () => {
   assert.equal(loginErrorNotice({ code: 'HTTP_500', message: '', status: 500 }).title, '로그인하지 못했어요');
 });
 
+test('서버가 답하지 않은 것(503)과 형식 오류(400)는 비밀번호가 틀렸다고 하지 않는다', () => {
+  const down = loginErrorNotice({ code: 'UPSTREAM_UNAVAILABLE', message: '', status: 503 });
+  assert.match(down.title, /답하지 않아요/);
+  assert.equal(down.field, undefined);
+  const bad = loginErrorNotice({ code: 'VALIDATION_FAILED', message: '', status: 400 });
+  assert.match(bad.title, /확인해 주세요/);
+  assert.equal(bad.detail, undefined, '다시 해도 같으므로 잠시 뒤라고 하지 않는다');
+});
+
 test('빈 칸은 보내기 전에 막고, 만료 안내는 01c 문구다', () => {
   assert.equal(emptyInputNotice(' ', 'x')?.field, 'loginId');
   assert.equal(emptyInputNotice('a', '')?.field, 'password');

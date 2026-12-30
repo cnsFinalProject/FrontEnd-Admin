@@ -77,6 +77,6 @@ export function mockRetryReturn(transferId: number, reason: string, scenario: st
   if (scenario === 'retry-timeout') mockFail('TIMEOUT', '응답이 늦어요.', 0);
   const held = mockIssues().some((issue) => issue.issueKind === 'RETURN_HELD' && issue.targetId === transferId);
   if (scenario !== 'retry-held') returned.add(transferId);
-  if (!held || scenario === 'retry-done') mockFail('INVALID_STATE', '이미 처리된 건이에요.', 409);
+  if (!held || scenario === 'retry-done') mockFail('INVALID_STATE', '지금은 재반환할 수 없는 건이에요.', 409);
   return { status: 'ACCEPTED' };
 }

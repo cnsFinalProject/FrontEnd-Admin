@@ -2,7 +2,7 @@
 
 바로바로 운영자가 회원, 계약, 거래 현황과 처리 이상 건, 서비스 상태를 조회하는 관리자 웹이다. 관리자 API는 Gateway를 통해 `admin-service`가 제공한다. 웹은 **React 19 + TypeScript + Vite**로 만든다(ADMIN 기획 확정 7, 2026-12-18). 빌드하면 정적 파일(`dist/`)만 나와 비공개 S3 + CloudFront에 올린다.
 
-**관리자 웹 기반(WBS 4.7.1)** 위에 **운영 현황(4.7.3)**, **회원 조회(4.7.4)**, **계약 조회(4.7.5)**, **거래 조회(4.7.6)**, **처리 이상 건(4.7.7)**, **서비스 상태(4.7.9)** 화면이 있다. 기반은 로그인 화면 모양, 왼쪽 메뉴 6개와 위쪽 이름과 역할 표시, 관리자 토큰 처리(sessionStorage, 401 자동 갱신)다. 관리자 로그인 API(3.8.1)가 생기기 전이라 기본은 목업으로 돈다.
+**관리자 웹 기반(WBS 4.7.1)** 위에 **운영 현황(4.7.3)**, **회원 조회(4.7.4)**, **계약 조회(4.7.5)**, **거래 조회(4.7.6)**, **처리 이상 건(4.7.7)**, **서비스 상태(4.7.9)** 화면이 있다. 기반은 로그인 화면 모양, 왼쪽 메뉴 6개와 위쪽 이름과 역할 표시, 관리자 토큰 처리(sessionStorage, 401 자동 갱신)다. 로그인, 재발급, 로그아웃은 **실제 API에 연결**했다(4.7.2). 조회 API 가운데 회원 조회와 상세(3.8.2의 일부)는 admin-service에 생겼고, 이 화면을 실제 서버에 붙여 보는 확인은 아직 하지 않았다. 계약, 거래, 이상 건, 운영 현황, 서비스 상태 조회와 재반환 API(3.8.2의 나머지, 3.8.5, 3.8.6)는 아직 없어 기본은 목업으로 돈다.
 
 ## 처음 실행
 
@@ -54,7 +54,7 @@ npm run dev
 | --- | --- |
 | 없음 | 접수(03d). 목록을 새로 보면 빠져 있다. 실제로는 빠져도 아직 처리 중일 수 있어 거래에서 확인한다 |
 | `retry-held` | 접수했지만 그대로 반환 보류(03e) |
-| `retry-audit`, `retry-done`, `retry-refused` | 기록 저장 실패(03f), 이미 처리됨(03g), 보내지 못함(03h) |
+| `retry-audit`, `retry-done`, `retry-refused` | 기록 저장 실패(03f), 지금은 재반환할 수 없음(03g), 보내지 못함(03h) |
 | `retry-unknown`, `retry-timeout` | 접수됐는지 모름(03i) |
 | `retry-forbid` | 권한 없음 |
 
@@ -119,11 +119,24 @@ npm run dev
 | `VITE_API_BASE_URL` | 비움 | gateway 주소. 비우면 같은 주소의 `/api/v1`을 부른다 |
 | `VITE_DEV_PROXY_TARGET` | `http://localhost:8080` | 개발 서버가 `/api`를 넘길 곳(로컬 gateway). 배포 파일에는 쓰이지 않는다 |
 
-로컬에서 실제 gateway를 부를 때는 `VITE_USE_MOCK=0`, `VITE_API_BASE_URL`은 비우고 개발 서버의 넘기기를 쓴다. 그러면 gateway의 `ADMIN_WEB_ORIGIN`(CORS) 설정 없이 부를 수 있다. 배포 주소에서 gateway를 직접 부르려면 gateway에 관리자 웹 주소를 `ADMIN_WEB_ORIGIN`으로 넣어야 한다(WBS 2.1.7). gateway CORS는 `Authorization`, `Content-Type` 헤더만 허용하므로 다른 요청 헤더를 붙이지 않는다.
+로컬에서 실제 gateway를 부를 때는 `VITE_USE_MOCK=0`, `VITE_API_BASE_URL`은 비우고 개발 서버의 넘기기를 쓴다. 그러면 gateway의 `ADMIN_WEB_ORIGIN`(CORS) 설정 없이 부를 수 있다. 브라우저는 같은 주소로 보내는 POST에도 `Origin`을 붙이고, gateway는 허용하지 않은 `Origin`을 403으로 막는다. 그래서 `vite.config.ts`가 이 개발 서버의 화면이 보낸 요청에서만 `Origin`을 빼고 넘긴다. `npm run preview`에도 똑같이 걸린다. 배포 주소에서 gateway를 직접 부르려면 gateway에 관리자 웹 주소를 `ADMIN_WEB_ORIGIN`으로 넣어야 한다(WBS 2.1.7). gateway CORS는 `Authorization`, `Content-Type` 헤더만 허용하므로 다른 요청 헤더를 붙이지 않는다.
+
+### 실제 로그인으로 띄우기
+
+1. infrastructure 저장소 `local/README.md`대로 앱 DB, Valkey, admin-service, gateway를 띄운다. admin-service와 gateway는 같은 관리자 키 쌍을 써야 한다. 다르면 로그인은 되지만 다음 요청이 401이라 바로 01c로 돌아온다.
+2. 로그인할 운영자 계정은 admin-service가 `local` 프로필로 켜질 때 넣는다. infrastructure `local/.env`의 `SEED_OPERATOR_PASSWORD`에 로컬에서만 쓸 비밀번호를 적고 admin-service를 다시 켠다. 비어 있으면 계정이 들어가지 않는다. 비밀번호에 쓸 수 있는 글자는 [admin-service README](https://github.com/cnsFinalProject/admin-service/blob/develop/README.md)의 「로컬에서 관리자 로그인」에 있다.
+   - 로그인되는 계정: `seed-admin`(ADMIN), `seed-risk`(RISK_MANAGER), `seed-viewer`(VIEWER). 비밀번호는 모두 위에 적은 값이다.
+   - 로그인되지 않는 것을 보는 계정: `seed-pending`(승인 대기), `seed-disabled`(사용 중지).
+   - 이미 들어간 계정은 고치지 않는다. 나중에 값을 바꿔도 비밀번호는 처음 값 그대로다.
+   - 목업 계정(`admin01` 등)으로는 로그인되지 않는다.
+3. 회원 조회까지 보려면 user-service도 띄운다. admin-service는 `local` 프로필에서 `http://localhost:8089`로 부르고, 다르면 admin-service에 `USER_URL`을 준다. 두 서비스의 `SERVICE_TOKEN`이 같아야 한다. 다르거나 user-service가 꺼져 있으면 503 `UPSTREAM_UNAVAILABLE`이다.
+4. `.env`에 `VITE_USE_MOCK=0`을 적고 `npm run dev`를 다시 켠다.
+
+아직 없는 API(계약, 거래, 이상 건, 운영 현황, 서비스 상태, 재반환)의 화면은 가짜 값 대신 「불러오지 못했어요」를 보인다. `?mock=`은 실제 모드에서 아무 일도 하지 않는다.
 
 ## 관리자 토큰 처리
 
-근거는 ADMIN 기획 확정 8~11, API 명세 초안 v0.6.54 API-ADM-01, 09, 10이다.
+근거는 ADMIN 기획 확정 8~11, API 명세 초안 v0.6.84 API-ADM-01, 09, 10이다.
 
 - 로그인(API-ADM-01) 응답의 토큰 두 개와 이름과 역할을 브라우저 **sessionStorage** 한 키(`baroborrow.admin.session`)에 둔다. 탭을 닫으면 사라지고 다른 탭과 함께 쓰지 않는다. 다만 탭을 복제하거나 `window.open`으로 열면 그때의 토큰이 복사된다. 한쪽이 재발급하면 다른 쪽의 refresh는 이미 쓴 값이 되어 로그인이 끝날 수 있으니 한 탭에서만 쓴다. localStorage와 쿠키는 쓰지 않는다.
 - access는 15분, refresh는 로그인한 때부터 8시간이다. 갱신해도 8시간은 늘지 않는다. 8시간이 지났으면 서버에 묻지 않고 로그인 화면(01c 「로그인 시간이 끝났어요」)으로 보낸다. 화면을 그대로 열어 두어도 그 시각에 끝낸다.
@@ -131,7 +144,9 @@ npm run dev
 - 재발급이 401이거나 새 토큰으로 다시 보낸 요청도 401이면 저장소를 비우고 01c로 보낸다. 403은 갱신하지 않고 화면에 넘긴다.
 - 재발급이 429, 5xx, 시간 초과면 로그인을 그대로 두고 오류만 화면에 넘긴다. 서버가 교체를 마쳤는데 응답만 잃었다면 다음 재발급이 재사용으로 판정되어 로그인이 끝나고, 다시 로그인하면 된다.
 - 요청이 늦게 401을 받았을 때 로그아웃했거나 다시 로그인했으면(같은 운영자여도), 그 요청은 다시 보내지 않고 `SESSION_ENDED`로 끝낸다. 재발급이 429, 5xx, 시간 초과로 실패했으면 그 오류를 넘긴다. 늦게 온 옛 로그인의 토큰은 저장하지 않고, 늦게 온 401로 지금 로그인을 끝내지도 않는다. 재반환 같은 요청이 다른 운영자의 이름으로 나가지 않게 하기 위해서다.
-- 로그아웃(API-ADM-10)은 401이어도 재발급하지 않고, 서버 응답과 관계없이 이 브라우저의 토큰을 지운다. 로그인이 끝나면(로그아웃, 만료) 조회 캐시(TanStack Query)도 비운다.
+- 로그아웃(API-ADM-10)을 누르면 서버의 답을 기다리지 않고 바로 이 브라우저의 토큰과 조회 캐시(TanStack Query)를 지우고 로그인 화면(01)으로 간다. 기다리면 그동안 회원 상세 같은 화면이 그대로 보이기 때문이다. 만료로 끝날 때도 캐시를 비운다.
+- 서버의 로그인은 들고 있던 토큰으로 뒤에서 끝낸다. access만 만료됐으면(401 `TOKEN_EXPIRED`, 15분 넘게 쉬다 누른 때) 재발급하고 한 번 더 보낸다. 그대로 두면 서버에 로그인과 refresh가 8시간까지 남기 때문이다. 재발급은 한 번만 하고, 이미 재발급 중이면 그 답을 쓴다. 재발급이 401이어도 01c로 가지 않는다. 뒤에서 받은 토큰은 저장하지 않고, 그 사이 다른 계정으로 로그인해도 새 로그인은 건드리지 않는다.
+- 로그아웃 요청은 `keepalive`라 누르자마자 탭을 닫아도 나간다. 서버가 답하지 않거나(503, 끊김), access가 만료된 뒤 로그아웃을 누르고 재발급이 끝나기 전에 탭을 닫으면 서버의 로그인은 8시간이 될 때까지 남는다.
 
 코드는 `src/api/client.ts`, `src/lib/session.ts`, 테스트는 `src/api/client.test.ts`, `src/api/auth.test.ts`, `src/lib/session.test.ts`에 있다.
 
