@@ -1,6 +1,7 @@
 // 05 계약 조회가 요청을 보내는 규칙 · 주인: 진성민
 // 화면(ADM05Contracts.tsx)에서 떼어 두어 DOM 없이 시험한다.
 import type { ContractPage } from '../../api/contracts.ts';
+import { searchTextError } from '../../domain/searchText.ts';
 import type { AdminContractListResponse, ContractFilter } from '../../types/lookups.ts';
 
 /** useAuditedLookup 이 돌려주는 것 가운데 여기서 쓰는 것 */
@@ -14,9 +15,10 @@ type Lookup = {
 /** 문서번호 하나로 찾는다. 상태와 기간은 함께 보내지 않는다(찾는 계약이 조건에 걸려 0건으로 보이지 않게) */
 export function findByNumber(list: Lookup, text: string): string | null {
   const contractNo = text.trim();
-  if (contractNo === '') {
+  const error = searchTextError(contractNo, '문서번호를 입력해 주세요');
+  if (error) {
     list.reset();
-    return '문서번호를 입력해 주세요';
+    return error;
   }
   ask(list, { contractNo });
   return null;

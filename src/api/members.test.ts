@@ -6,7 +6,7 @@ import { getMember, searchMembers } from './members.ts';
 import { mockMembers } from './mock/fixtures/members.ts';
 
 const summary = {
-  userId: 7, loginIdMasked: 'abc****', nameMasked: '박*윤', phoneMasked: '010-****-0000', status: 'ACTIVE',
+  userId: 7, loginIdMasked: 'ab*****', nameMasked: '박*윤', phoneMasked: '010-****-0000', status: 'ACTIVE',
   identityVerified: true, primaryAccountSet: true, createdAt: '2026-10-02T00:15:00Z',
 };
 const detail = { ...summary, pinLocked: false, signupStep: null, pendingExpiresAt: null };

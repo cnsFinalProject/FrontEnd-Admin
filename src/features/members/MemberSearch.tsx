@@ -29,7 +29,8 @@ const WHERE_TO_FIND: Row[] = [
 type Props = {
   text: string;
   onText: (value: string) => void;
-  emptyError: boolean;
+  /** 보내기 전에 막은 이유 */
+  inputError: string | null;
   loading: boolean;
   /** 아직 찾지 않았거나 찾는 중이면 undefined */
   items: AdminMemberSummary[] | undefined;
@@ -37,7 +38,7 @@ type Props = {
   onOpen: (userId: number) => void;
 };
 
-export function MemberSearch({ text, onText, emptyError, loading, items, onFind, onOpen }: Props) {
+export function MemberSearch({ text, onText, inputError, loading, items, onFind, onOpen }: Props) {
   const none = items?.length === 0;
   const first = !loading && items === undefined;
 
@@ -65,7 +66,7 @@ export function MemberSearch({ text, onText, emptyError, loading, items, onFind,
             value={text}
             onChange={onText}
             onSubmit={onFind}
-            error={emptyError ? '아이디나 회원번호를 입력해 주세요' : null}
+            error={inputError}
             autoFocus
           />
           {first ? (

@@ -7,7 +7,7 @@ const NOW = Date.parse('2026-12-19T05:32:00Z');
 
 function member(over: Partial<AdminMember> = {}): AdminMember {
   return {
-    userId: 1, loginIdMasked: 'abc****', nameMasked: '박*윤', phoneMasked: '010-****-0000', status: 'ACTIVE',
+    userId: 1, loginIdMasked: 'ab*****', nameMasked: '박*윤', phoneMasked: '010-****-0000', status: 'ACTIVE',
     identityVerified: true, primaryAccountSet: true, createdAt: '2026-10-02T00:15:00Z',
     pinLocked: false, signupStep: null, pendingExpiresAt: null, ...over,
   };
