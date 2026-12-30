@@ -2,7 +2,7 @@
 
 바로바로 운영자가 회원, 계약, 거래 현황과 처리 이상 건, 서비스 상태를 조회하는 관리자 웹이다. 관리자 API는 Gateway를 통해 `admin-service`가 제공한다. 웹은 **React 19 + TypeScript + Vite**로 만든다(ADMIN 기획 확정 7, 2026-12-18). 빌드하면 정적 파일(`dist/`)만 나와 비공개 S3 + CloudFront에 올린다.
 
-**관리자 웹 기반(WBS 4.7.1)** 위에 **운영 현황(4.7.3)**, **회원 조회(4.7.4)**, **계약 조회(4.7.5)**, **거래 조회(4.7.6)**, **처리 이상 건(4.7.7)**, **서비스 상태(4.7.9)** 화면이 있다. 기반은 로그인 화면 모양, 왼쪽 메뉴 6개와 위쪽 이름과 역할 표시, 관리자 토큰 처리(sessionStorage, 401 자동 갱신)다. 로그인, 재발급, 로그아웃은 **실제 API에 연결**했다(4.7.2). 조회와 재반환 API(3.8.2, 3.8.5, 3.8.6)가 아직 없어 기본은 목업으로 돈다.
+**관리자 웹 기반(WBS 4.7.1)** 위에 **운영 현황(4.7.3)**, **회원 조회(4.7.4)**, **계약 조회(4.7.5)**, **거래 조회(4.7.6)**, **처리 이상 건(4.7.7)**, **서비스 상태(4.7.9)** 화면이 있다. 기반은 로그인 화면 모양, 왼쪽 메뉴 6개와 위쪽 이름과 역할 표시, 관리자 토큰 처리(sessionStorage, 401 자동 갱신)다. 로그인, 재발급, 로그아웃은 **실제 API에 연결**했다(4.7.2). 조회 API 가운데 회원 조회와 상세(3.8.2의 일부)는 admin-service에 생겼고, 이 화면을 실제 서버에 붙여 보는 확인은 아직 하지 않았다. 계약, 거래, 이상 건, 운영 현황, 서비스 상태 조회와 재반환 API(3.8.2의 나머지, 3.8.5, 3.8.6)는 아직 없어 기본은 목업으로 돈다.
 
 ## 처음 실행
 
@@ -124,10 +124,15 @@ npm run dev
 ### 실제 로그인으로 띄우기
 
 1. infrastructure 저장소 `local/README.md`대로 앱 DB, Valkey, admin-service, gateway를 띄운다. admin-service와 gateway는 같은 관리자 키 쌍을 써야 한다. 다르면 로그인은 되지만 다음 요청이 401이라 바로 01c로 돌아온다.
-2. 운영자 계정을 `admin_db.tb_optr_m`에 넣는다. 저장소에 미리 넣어 둔 계정은 아직 없다. 목업 계정(`admin01` 등)으로는 로그인되지 않는다.
-3. `.env`에 `VITE_USE_MOCK=0`을 적고 `npm run dev`를 다시 켠다.
+2. 로그인할 운영자 계정은 admin-service가 `local` 프로필로 켜질 때 넣는다. infrastructure `local/.env`의 `SEED_OPERATOR_PASSWORD`에 로컬에서만 쓸 비밀번호를 적고 admin-service를 다시 켠다. 비어 있으면 계정이 들어가지 않는다. 비밀번호에 쓸 수 있는 글자는 [admin-service README](https://github.com/cnsFinalProject/admin-service/blob/develop/README.md)의 「로컬에서 관리자 로그인」에 있다.
+   - 로그인되는 계정: `seed-admin`(ADMIN), `seed-risk`(RISK_MANAGER), `seed-viewer`(VIEWER). 비밀번호는 모두 위에 적은 값이다.
+   - 로그인되지 않는 것을 보는 계정: `seed-pending`(승인 대기), `seed-disabled`(사용 중지).
+   - 이미 들어간 계정은 고치지 않는다. 나중에 값을 바꿔도 비밀번호는 처음 값 그대로다.
+   - 목업 계정(`admin01` 등)으로는 로그인되지 않는다.
+3. 회원 조회까지 보려면 user-service도 띄운다. admin-service는 `local` 프로필에서 `http://localhost:8089`로 부르고, 다르면 admin-service에 `USER_URL`을 준다. 두 서비스의 `SERVICE_TOKEN`이 같아야 한다. 다르거나 user-service가 꺼져 있으면 503 `UPSTREAM_UNAVAILABLE`이다.
+4. `.env`에 `VITE_USE_MOCK=0`을 적고 `npm run dev`를 다시 켠다.
 
-아직 없는 API의 화면은 가짜 값 대신 「불러오지 못했어요」를 보인다. `?mock=`은 실제 모드에서 아무 일도 하지 않는다.
+아직 없는 API(계약, 거래, 이상 건, 운영 현황, 서비스 상태, 재반환)의 화면은 가짜 값 대신 「불러오지 못했어요」를 보인다. `?mock=`은 실제 모드에서 아무 일도 하지 않는다.
 
 ## 관리자 토큰 처리
 
