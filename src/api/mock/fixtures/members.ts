@@ -22,7 +22,8 @@ function active(userId: number, loginId: string, nameMasked: string, phoneEnd: s
     loginId,
     member: {
       userId,
-      loginIdMasked: `${loginId.slice(0, 3)}****`,
+      // user-service 의 PersonalInfoMasker 와 같게 앞 두 글자만 남기고 나머지는 글자 수만큼 가린다
+      loginIdMasked: loginId.slice(0, 2) + '*'.repeat(loginId.length - 2),
       nameMasked,
       phoneMasked: `010-****-${phoneEnd}`,
       status: 'ACTIVE',

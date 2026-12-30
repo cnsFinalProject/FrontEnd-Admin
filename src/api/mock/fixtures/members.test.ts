@@ -16,6 +16,7 @@ test('목업 검색: 정확히 맞을 때만, 아이디는 대소문자 없이, 
 test('목업 응답에는 가리지 않은 아이디가 없고, 검색 결과에는 상세 값이 없다', () => {
   for (const { loginId, member } of mockMembers()) {
     if (loginId) assert.equal(JSON.stringify(member).includes(loginId), false);
+    if (loginId) assert.equal(member.loginIdMasked, loginId.slice(0, 2) + '*'.repeat(loginId.length - 2));
     if (member.phoneMasked) assert.match(member.phoneMasked, /^010-\*{4}-\d{4}$/);
     if (member.nameMasked) assert.match(member.nameMasked, /\*/);
   }

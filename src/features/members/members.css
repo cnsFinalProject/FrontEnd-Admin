@@ -179,7 +179,7 @@ button.member-row:hover {
   color: var(--color-caption);
 }
 
-/* 04b 회원 정보: 줄 54 높이, 값은 110 부터 */
+/* 04b 회원 정보: 줄 54 높이, 값은 110 부터. 서버가 가린 아이디와 이름은 원래 글자 수만큼 * 가 와서, 길면 판 안에서 줄을 바꾼다 */
 .facts {
   margin: 16px 0 23px;
 }
@@ -187,7 +187,8 @@ button.member-row:hover {
 .facts div {
   display: flex;
   align-items: center;
-  height: 54px;
+  min-height: 54px;
+  padding-block: 8px;
   border-bottom: 1px solid var(--color-line-divider);
 }
 
@@ -202,6 +203,8 @@ button.member-row:hover {
 
 .facts dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 16px;
   font-weight: 800;
 }
