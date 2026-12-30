@@ -43,6 +43,14 @@ test('빈 번호, 덜 적은 날짜, 뒤집힌 기간은 보내지 않고 앞 �
   assert.deepEqual([list.sent.length, list.resets], [0, 3]);
 });
 
+test('문서번호는 50자까지 보내고, 넘으면 보내지 않고 앞 결과를 지운다', () => {
+  const list = lookup();
+  const longest = 'L'.repeat(50);
+  assert.equal(findByNumber(list, longest), null);
+  assert.match(findByNumber(list, `${longest}L`) ?? '', /50자까지/);
+  assert.deepEqual([list.sent.map((page) => page.filter), list.resets], [[{ contractNo: longest }], 1]);
+});
+
 test('조건은 고른 것만 보내고, 하루만 고를 수 있다', () => {
   const list = lookup();
   findByCondition(list, none, false);

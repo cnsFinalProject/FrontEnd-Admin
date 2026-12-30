@@ -25,7 +25,7 @@ export function ADM06Transfers() {
 
 function Transfers({ state }: { state: unknown }) {
   const [text, setText] = useState('');
-  const [emptyError, setEmptyError] = useState(false);
+  const [inputError, setInputError] = useState<string | null>(null);
   const lookup = useAuditedLookup(getTransfer);
   const { mutate } = lookup;
 
@@ -39,18 +39,18 @@ function Transfers({ state }: { state: unknown }) {
   const status = lookup.isPending ? '거래를 찾고 있어요' : lookup.isSuccess ? '거래를 찾았어요' : notFound ? '맞는 번호가 없어요' : '';
   const search = {
     text,
-    emptyError,
+    inputError,
     onText: (value: string) => {
       setText(value);
-      setEmptyError(false);
+      setInputError(null);
     },
-    onFind: () => setEmptyError(!findTransfer(lookup, text)),
+    onFind: () => setInputError(findTransfer(lookup, text)),
   };
 
   function goBack() {
     lookup.reset();
     setText('');
-    setEmptyError(false);
+    setInputError(null);
   }
 
   return (
@@ -67,7 +67,7 @@ function Transfers({ state }: { state: unknown }) {
           loadedAt={lookup.submittedAt}
           onFind={(requestNo) => {
             setText(requestNo);
-            return findTransfer(lookup, requestNo);
+            findTransfer(lookup, requestNo);
           }}
           onBack={goBack}
         />

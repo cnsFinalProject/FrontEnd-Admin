@@ -25,12 +25,12 @@ export function ADM04Members() {
 
 function Members() {
   const [text, setText] = useState('');
-  const [emptyError, setEmptyError] = useState(false);
+  const [inputError, setInputError] = useState<string | null>(null);
   const search = useAuditedLookup(searchMembers);
   const detail = useAuditedLookup(getMember);
 
   function find() {
-    setEmptyError(!findMember(search, text));
+    setInputError(findMember(search, text));
   }
 
   function goBack() {
@@ -68,9 +68,9 @@ function Members() {
         text={text}
         onText={(value) => {
           setText(value);
-          setEmptyError(false);
+          setInputError(null);
         }}
-        emptyError={emptyError}
+        inputError={inputError}
         loading={search.isPending}
         items={search.data}
         onFind={find}

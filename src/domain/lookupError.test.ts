@@ -19,6 +19,13 @@ test('권한 없음은 다시 불러오기를 주지 않고, 없는 회원은 �
   assert.equal(view('VALIDATION_FAILED', 400).action, 'search');
 });
 
+test('너무 긴 검색어를 gateway 가 막은 414 는 400 처럼 입력을 확인하게 하고, 다시 불러오기를 주지 않는다', () => {
+  // 본문이 JSON 이 아니어서 code 는 HTTP_414 다
+  const tooLong = view('HTTP_414', 414);
+  assert.deepEqual(tooLong, view('VALIDATION_FAILED', 400));
+  assert.equal(tooLong.action, 'search');
+});
+
 test('연결 실패와 모르는 오류는 다시 불러올 수 있다', () => {
   assert.equal(view('TIMEOUT', 0).lines[0], '서버에 연결하지 못했어요.');
   assert.equal(view('HTTP_500', 500).action, 'retry');

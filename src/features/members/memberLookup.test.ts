@@ -39,21 +39,26 @@ test('답을 기다리는 동안 같은 검색은 한 번만, 다른 검색은 �
   const slow = gate();
   t.after(slow.release); // 실패해도 풀어야 시험이 멈추지 않는다
   const search = lookup(slow.opened);
-  assert.equal(findMember(search, '20412'), true);
-  assert.equal(findMember(search, ' 20412 '), true);
+  assert.equal(findMember(search, '20412'), null);
+  assert.equal(findMember(search, ' 20412 '), null);
   findMember(search, '20418');
   await settle();
   assert.deepEqual(search.sent, ['20412', '20418']);
 });
 
-test('빈 값은 보내지 않고 앞 결과를 지운다', async () => {
+test('빈 값과 50자를 넘는 값은 보내지 않고 앞 결과를 지운다', async () => {
   const search = lookup();
   findMember(search, '20412');
   await settle();
   assert.equal(search.status, 'success');
-  assert.equal(findMember(search, '   '), false);
+  assert.match(findMember(search, '   ') ?? '', /입력해 주세요/);
   assert.equal(search.status, 'idle');
-  assert.deepEqual(search.sent, ['20412']);
+  const longest = 'a'.repeat(50);
+  assert.equal(findMember(search, ` ${longest} `), null);
+  await settle();
+  assert.match(findMember(search, `${longest}a`) ?? '', /50자까지/);
+  assert.equal(search.status, 'idle');
+  assert.deepEqual(search.sent, ['20412', longest]);
 });
 
 test('상세를 기다리다 검색으로 돌아가면 늦게 온 상세가 열리지 않는다', async (t) => {

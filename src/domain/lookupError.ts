@@ -38,7 +38,9 @@ export function lookupErrorView(error: ApiError, target: LookupTarget): LookupEr
     return { title: `${target.object} 찾지 못했어요`, lines: ['번호를 다시 확인해 주세요.'], note: null, action: 'search' };
   }
   const title = `${target.object} 불러오지 못했어요`;
-  if (error.status === 400) return { title, lines: ['입력한 값을 확인하고 다시 찾아 주세요.'], note: null, action: 'search' };
+  // 긴 검색어는 보내기 전에 막는다(domain/searchText.ts). 그래도 gateway 가 긴 주소를 414 로 막으면 다시 보내도 또 막히므로
+  // 400 처럼 검색으로 돌려보낸다. 웹과 gateway 의 주소가 다르면 414 를 읽지 못해 여기로 오지 않는다(NETWORK_ERROR)
+  if (error.status === 400 || error.status === 414) return { title, lines: ['입력한 값을 확인하고 다시 찾아 주세요.'], note: null, action: 'search' };
   if (error.code === 'UPSTREAM_UNAVAILABLE') {
     return { title, lines: [`${target.service}가 답하지 않아요.`, LATER], note: NOT_ZERO, action: 'retry' };
   }

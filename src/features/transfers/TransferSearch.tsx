@@ -15,13 +15,14 @@ const MEANINGS = [
 type Props = {
   text: string;
   onText: (value: string) => void;
-  emptyError: boolean;
+  /** 보내기 전에 막은 이유 */
+  inputError: string | null;
   loading: boolean;
   notFound: boolean;
   onFind: () => void;
 };
 
-export function TransferSearch({ text, onText, emptyError, loading, notFound, onFind }: Props) {
+export function TransferSearch({ text, onText, inputError, loading, notFound, onFind }: Props) {
   const first = !loading && !notFound;
   return (
     <Screen
@@ -47,7 +48,7 @@ export function TransferSearch({ text, onText, emptyError, loading, notFound, on
             value={text}
             onChange={onText}
             onSubmit={onFind}
-            error={emptyError ? '요청번호를 입력해 주세요' : null}
+            error={inputError}
             autoFocus
           />
           {first ? <Hint lines={['요청번호를 모르면 계약 상세나 이상 건에서 눌러 들어와요.']} /> : null}

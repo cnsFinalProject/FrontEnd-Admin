@@ -10,13 +10,14 @@ import { Panel } from '../../ui/Panel.tsx';
 import { SearchBox } from '../../ui/SearchBox.tsx';
 import { StatusPill } from '../../ui/StatusPill.tsx';
 import { Screen } from '../layout/Screen.tsx';
+import { requestNoError } from './transferLookup.ts';
 
 type Props = {
   transfer: AdminTransfer;
   /** 조회한 때. 몇 분째인지 여기까지로 센다 */
   loadedAt: number;
-  /** 다른 거래 찾기. 빈 값이라 보내지 않았으면 false */
-  onFind: (requestNo: string) => boolean;
+  /** 다른 거래 찾기 */
+  onFind: (requestNo: string) => void;
   onBack: () => void;
 };
 
@@ -99,9 +100,9 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function FindAnother({ onFind }: { onFind: (requestNo: string) => boolean }) {
+function FindAnother({ onFind }: { onFind: (requestNo: string) => void }) {
   const [text, setText] = useState('');
-  const [emptyError, setEmptyError] = useState(false);
+  const [inputError, setInputError] = useState<string | null>(null);
   return (
     <Panel title="다른 거래 찾기" foot="이 조회는 기록에 남았어요" className="transfers__another">
       <SearchBox
@@ -110,11 +111,15 @@ function FindAnother({ onFind }: { onFind: (requestNo: string) => boolean }) {
         value={text}
         onChange={(value) => {
           setText(value);
-          setEmptyError(false);
+          setInputError(null);
         }}
-        // 빈 값이면 보던 거래를 지우지 않고 안내만 한다
-        onSubmit={() => setEmptyError(text.trim() === '' || !onFind(text))}
-        error={emptyError ? '요청번호를 입력해 주세요' : null}
+        // 보낼 수 없는 값이면 보던 거래를 지우지 않고 안내만 한다
+        onSubmit={() => {
+          const error = requestNoError(text);
+          setInputError(error);
+          if (!error) onFind(text);
+        }}
+        error={inputError}
       />
       <p className="transfers__exact">끝까지 똑같은 번호만 찾아요.</p>
     </Panel>
