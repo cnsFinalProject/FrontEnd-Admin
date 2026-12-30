@@ -129,7 +129,7 @@ npm run dev
    - 로그인되지 않는 것을 보는 계정: `seed-pending`(승인 대기), `seed-disabled`(사용 중지).
    - 이미 들어간 계정은 고치지 않는다. 나중에 값을 바꿔도 비밀번호는 처음 값 그대로다.
    - 목업 계정(`admin01` 등)으로는 로그인되지 않는다.
-3. 회원 조회까지 보려면 user-service도 띄운다. admin-service는 `local` 프로필에서 `http://localhost:8089`로 부르고, 다르면 admin-service에 `USER_URL`을 준다. 두 서비스의 `SERVICE_TOKEN`이 같아야 한다. 다르거나 user-service가 꺼져 있으면 503 `UPSTREAM_UNAVAILABLE`이다. 찾을 회원(`seed01`~`seed08`)은 user-service가 `local` 프로필로 켜질 때 넣는다. user-service `.env.example`의 `PII_ENCRYPTION_KEY`, `SEED_MEMBER_PASSWORD`, `SEED_MEMBER_PIN`과 `SEED_NAME_01`~`08`이 모두 있어야 들어간다.
+3. 회원 조회까지 보려면 user-service도 띄운다. admin-service는 `local` 프로필에서 `http://localhost:8089`로 부르고, 다르면 admin-service에 `USER_URL`을 준다. 두 서비스의 `SERVICE_TOKEN`이 같아야 한다. 다르거나 user-service가 꺼져 있으면 503 `UPSTREAM_UNAVAILABLE`이다. 찾을 회원(`seed01`~`seed08`)은 user-service가 `local` 프로필로 켜질 때 넣는다. infrastructure `local/.env`에 `PII_ENCRYPTION_KEY`, `SEED_MEMBER_PASSWORD`, `SEED_MEMBER_PIN`, `SEED_NAME_01`~`08`을 모두 적고(형식은 user-service `.env.example`) user-service를 다시 켠다(user-service 폴더의 `.env`는 읽지 않는다). 비밀번호와 PIN은 가입 규칙에 맞아야 하고 이름 8개는 서로 달라야 한다. 회원 표가 비어 있을 때 한 번만 들어가므로, 회원이 하나라도 있으면 값을 채워도 들어가지 않는다. 들어가지 않은 이유는 user-service 로그에 나온다.
 4. `.env`에 `VITE_USE_MOCK=0`을 적고 `npm run dev`를 다시 켠다.
 
 아직 없는 API(계약, 거래, 이상 건, 운영 현황, 서비스 상태, 재반환)의 화면은 가짜 값 대신 「불러오지 못했어요」를 보인다. `?mock=`은 실제 모드에서 아무 일도 하지 않는다.
